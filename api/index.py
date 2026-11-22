@@ -29,6 +29,22 @@ if GEMINI_API_KEY:
     try: ai_client = genai.Client(api_key=GEMINI_API_KEY)
     except Exception as e: print(f"Error Gemini: {e}")
 
+def remove_storage_files_from_urls(urls_list):
+    """Hapus file fisik dari bucket documents Supabase berdasarkan daftar URL"""
+    if not supabase or not urls_list:
+        return
+    file_names = []
+    for u in urls_list:
+        if u and '/storage/v1/object/public/documents/' in u:
+            fname = u.split('/storage/v1/object/public/documents/')[-1].split('?')[0]
+            if fname:
+                file_names.append(fname)
+    if file_names:
+        try:
+            supabase.storage.from_('documents').remove(file_names)
+        except Exception:
+            pass
+
 @app.route('/', defaults={'path': ''}, methods=['GET', 'POST'])
 @app.route('/<path:path>', methods=['GET', 'POST'])
 def master_route(path):
@@ -51,9 +67,13 @@ def master_route(path):
                 return jsonify(res.data), 200
             elif tipe == 'meeting':
                 if projek == '__ALL__' and customer_id:
-                    c_res = supabase.table('customers').select('nama_projek').eq('id', customer_id).execute()
-                    if c_res.data and c_res.data[0].get('nama_projek'):
-                        projs = [p.strip() for p in c_res.data[0]['nama_projek'].split('||') if p.strip()]
+                    c_res = supabase.table('customers').select('nama_projek, perusahaan').eq('id', customer_id).execute()
+                    if c_res.data:
+                        raw_projs = c_res.data[0].get('nama_projek') or ''
+                        pt_name = c_res.data[0].get('perusahaan') or ''
+                        projs = [p.strip() for p in raw_projs.split('||') if p.strip()]
+                        if pt_name:
+                            projs.append(f"{pt_name} (Umum)")
                         if projs:
                             res = supabase.table('meetings').select('*').in_('nama_projek', projs).order('tanggal', desc=True).order('jam', desc=True).execute()
                             return jsonify(res.data), 200
@@ -88,14 +108,36 @@ def master_route(path):
                 doc_id = data.get('id')
                 file_url = data.get('file_url', '')
                 try:
-                    if file_url and '/storage/v1/object/public/documents/' in file_url:
-                        file_name = file_url.split('/storage/v1/object/public/documents/')[-1]
-                        try:
-                            supabase.storage.from_('documents').remove([file_name])
-                        except Exception:
-                            pass
+                    remove_storage_files_from_urls([file_url])
                     supabase.table('documents').delete().eq('id', doc_id).execute()
                     return jsonify({"message": "Dokumen dihapus"}), 200
+                except Exception as e: return jsonify({"error": str(e)}), 500
+
+            # --- HAPUS RIWAYAT MEETING (DATABASE + SEMUA FOTO LAMPIRAN) ---
+            if action == 'delete_meeting':
+                meeting_id = data.get('id')
+                try:
+                    m_res = supabase.table('meetings').select('foto_url').eq('id', meeting_id).execute()
+                    if m_res.data and m_res.data[0].get('foto_url'):
+                        urls = [u.strip() for u in m_res.data[0]['foto_url'].split('||') if u.strip()]
+                        remove_storage_files_from_urls(urls)
+                    supabase.table('meetings').delete().eq('id', meeting_id).execute()
+                    return jsonify({"message": "Riwayat meeting dihapus"}), 200
+                except Exception as e: return jsonify({"error": str(e)}), 500
+
+            # --- HAPUS SATU FOTO DARI GALERI (TANPA MENGHAPUS RIWAYAT MEETING) ---
+            if action == 'delete_foto':
+                meeting_id = data.get('meeting_id')
+                photo_url = data.get('photo_url', '').strip()
+                try:
+                    remove_storage_files_from_urls([photo_url])
+                    m_res = supabase.table('meetings').select('foto_url').eq('id', meeting_id).execute()
+                    if m_res.data:
+                        current_raw = m_res.data[0].get('foto_url') or ''
+                        urls = [u.strip() for u in current_raw.split('||') if u.strip() and u.strip() != photo_url]
+                        new_foto_url = '||'.join(urls) if urls else None
+                        supabase.table('meetings').update({"foto_url": new_foto_url}).eq('id', meeting_id).execute()
+                    return jsonify({"message": "Foto dihapus"}), 200
                 except Exception as e: return jsonify({"error": str(e)}), 500
 
             # --- MINTA TIKET DIRECT UPLOAD KE SUPABASE (BYPASS LIMIT VERCEL) ---
@@ -184,9 +226,11 @@ def master_route(path):
                     file_bytes = foto.read()
                     try:
                         supabase.storage.from_('documents').upload(file_name, file_bytes, {"content-type": foto.content_type})
-                        foto_url = f"{SUPABASE_URL}/storage/v1/object/public/documents/{file_name}"
+                        uploaded_url = f"{SUPABASE_URL}/storage/v1/object/public/documents/{file_name}"
+                        foto_url = f"{foto_url}||{uploaded_url}" if foto_url else uploaded_url
                     except Exception:
-                        foto_url = f"{SUPABASE_URL}/storage/v1/object/public/documents/{file_name}"
+                        uploaded_url = f"{SUPABASE_URL}/storage/v1/object/public/documents/{file_name}"
+                        foto_url = f"{foto_url}||{uploaded_url}" if foto_url else uploaded_url
                 
                 try:
                     data_payload = {"nama_projek": projek, "tanggal": tanggal, "jam": jam, "judul": judul, "mom": mom}
