@@ -95,9 +95,9 @@
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
                 <div>
                     <h2 class="text-xl font-bold text-gray-800">🖼️ Galeri Semua Foto (Group by Proyek & Customer)</h2>
-                    <p class="text-xs text-gray-500">Dokumentasi foto progres dikelompokkan berdasarkan Proyek dan Perusahaan.</p>
+                    <p class="text-xs text-gray-500">Dokumentasi foto dikelompokkan berdasarkan Proyek dan Perusahaan.</p>
                 </div>
-                <button onclick="openGlobalPhotoModal()" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-blue-700 shadow-sm text-xs">+ Upload Foto Baru</button>
+                <button onclick="openPhotoUploadModal(true)" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-blue-700 shadow-sm text-xs">+ Upload Foto Baru</button>
             </div>
             <div id="global-photo-gallery" class="space-y-6"></div>
         </main>
@@ -135,7 +135,7 @@
                 <div class="h-2/5 flex flex-col bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
                     <div class="p-3 border-b bg-gray-50 shadow-sm z-10 flex justify-between items-center">
                         <h2 class="font-bold text-sm text-gray-800" id="right-top-title">🖼️ Galeri Foto</h2>
-                        <button onclick="openAddProgress()" class="bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded text-xs font-bold hover:bg-blue-100">+ Upload Foto</button>
+                        <button onclick="openPhotoUploadModal(false)" class="bg-blue-600 text-white px-2.5 py-1 rounded text-xs font-bold shadow hover:bg-blue-700">+ Upload Foto</button>
                     </div>
                     <div id="photo-gallery" class="flex-1 overflow-y-auto p-3 bg-gray-100 space-y-3"></div>
                 </div>
@@ -153,6 +153,47 @@
                 </div>
             </div>
         </main>
+    </div>
+
+    <!-- MODAL KHUSUS UPLOAD FOTO LANGSUNG (TANPA TAMBAH PROGRESS) -->
+    <div id="photo-upload-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-[60] overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col overflow-hidden border-t-8 border-blue-600">
+            <div class="p-4 border-b flex justify-between items-center bg-gray-50">
+                <h3 class="text-base font-bold text-gray-800" id="modal-photo-title">🖼️ Upload Foto ke Galeri</h3>
+                <button onclick="toggleModal(false, 'photo-upload-modal')" class="text-gray-500 hover:text-red-500 font-bold text-2xl">&times;</button>
+            </div>
+            <div class="p-5 space-y-3">
+                <input type="hidden" id="photo-projek-hidden">
+                <div id="photo-projek-wrapper">
+                    <label class="block text-xs font-bold text-gray-600 mb-1">Simpan ke Perusahaan / Proyek</label>
+                    <select id="photo-projek-dropdown" class="w-full border p-2 rounded bg-white font-bold text-xs"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">Keterangan / Caption Foto (Opsional)</label>
+                    <input type="text" id="photo-caption" placeholder="Cth: Foto lokasi, progres lapangan..." class="w-full border p-2 rounded text-sm">
+                </div>
+                <div class="bg-blue-50 p-3 rounded-xl border border-blue-200">
+                    <label class="block text-xs font-bold text-blue-900 mb-1">Pilih Foto — Bisa Pilih Banyak Sekaligus (Max 50 MB/foto)</label>
+                    <input type="file" id="photo-files" accept="image/*" multiple class="w-full border p-1.5 rounded bg-white text-xs">
+                </div>
+
+                <!-- PROGRESS BAR & STATUS UPLOAD FOTO LANGSUNG -->
+                <div id="photo-progress-box" class="hidden space-y-1.5 pt-1">
+                    <div class="flex justify-between text-[11px] font-bold text-blue-800">
+                        <span id="photo-progress-text">Menyiapkan upload...</span>
+                        <span id="photo-progress-pct">0%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
+                        <div id="photo-progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-150" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div id="photo-status-msg" class="hidden text-xs p-2.5 rounded-lg font-medium"></div>
+            </div>
+            <div class="p-4 border-t bg-gray-50 flex justify-end gap-2">
+                <button onclick="toggleModal(false, 'photo-upload-modal')" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-bold text-xs">Batal</button>
+                <button onclick="saveStandalonePhotos(event)" class="px-5 py-2 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 shadow-md text-xs">Upload Foto</button>
+            </div>
+        </div>
     </div>
 
     <!-- MODAL BUILT-IN PDF & DOCUMENT READER -->
@@ -219,7 +260,7 @@
         </div>
     </div>
 
-    <!-- MODAL FORM TAMBAH / EDIT CUSTOMER (PROYEK + BENEFICIARY, FUNDER, MAIN CON, MEDIATOR PER PROYEK) -->
+    <!-- MODAL FORM TAMBAH / EDIT CUSTOMER -->
     <div id="add-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 overflow-y-auto">
         <div class="bg-white rounded-xl shadow-lg w-full max-w-3xl p-5 my-8">
             <h3 class="text-lg font-bold mb-3 border-b pb-2" id="customer-modal-title">Data Pelanggan</h3>
@@ -250,7 +291,6 @@
                     <textarea id="input-alamat" placeholder="Alamat kantor..." class="w-full border p-2 rounded text-sm h-14"></textarea>
                 </div>
 
-                <!-- DAFTAR PROYEK + PERAN PER PROYEK -->
                 <div class="bg-blue-50 p-3 rounded-xl border border-blue-200">
                     <div class="flex justify-between items-center mb-2">
                         <label class="text-xs font-bold text-blue-900">📋 Daftar Proyek (Beneficiary, Funder, Main Con & Mediator per Proyek)</label>
@@ -290,7 +330,7 @@
         </div>
     </div>
 
-    <!-- MODAL FORM PROGRESS / UPLOAD FOTO (DENGAN PROGRESS BAR) -->
+    <!-- MODAL FORM PROGRESS / RIWAYAT MEETING (DENGAN MULTI FOTO OPSIONAL) -->
     <div id="meeting-detail-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50 overflow-y-auto">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[95vh] flex flex-col overflow-hidden border-t-8 border-blue-500">
             <div class="p-4 border-b flex justify-between items-center bg-gray-50">
@@ -299,6 +339,7 @@
             </div>
             <div class="p-5 overflow-y-auto flex-1 space-y-3">
                 <input type="hidden" id="edit-id">
+                <input type="hidden" id="edit-foto-lama">
                 <div id="edit-projek-Select-wrapper" class="hidden">
                     <label class="block text-xs font-bold text-gray-600 mb-1">Pilih Proyek Tujuan</label>
                     <select id="edit-projek-dropdown" class="w-full border p-2 rounded bg-white font-bold text-sm"></select>
@@ -308,11 +349,12 @@
                     <input type="date" id="edit-tanggal" class="w-full border p-2 rounded text-xs bg-gray-50">
                     <input type="time" id="edit-jam" class="w-full border p-2 rounded text-xs bg-gray-50">
                 </div>
-                <input type="text" id="edit-judul" placeholder="Judul / Agenda Foto" class="w-full border p-2 rounded text-sm font-bold text-blue-700">
-                <textarea id="edit-mom" placeholder="Ketik hasil meeting atau keterangan foto (MoM)..." class="w-full border p-2.5 rounded text-xs h-24"></textarea>
+                <input type="text" id="edit-judul" placeholder="Judul / Agenda Meeting" class="w-full border p-2 rounded text-sm font-bold text-blue-700">
+                <textarea id="edit-mom" placeholder="Ketik hasil meeting / MoM..." class="w-full border p-2.5 rounded text-xs h-24"></textarea>
                 <div class="bg-blue-50 p-3 rounded-xl border border-blue-100">
-                    <label class="block text-xs font-bold text-blue-800 mb-1">Unggah Lampiran Foto (Direct Upload, Max 50 MB)</label>
-                    <input type="file" id="edit-foto" accept="image/*" class="w-full border p-1.5 rounded bg-white text-xs">
+                    <label class="block text-xs font-bold text-blue-800 mb-1">Lampiran Foto — Opsional, Bisa Pilih Banyak (Max 50 MB/foto)</label>
+                    <input type="file" id="edit-foto" accept="image/*" multiple class="w-full border p-1.5 rounded bg-white text-xs">
+                    <p id="edit-foto-existing-info" class="hidden text-[11px] text-blue-700 font-medium mt-1.5"></p>
                 </div>
 
                 <div id="meet-progress-box" class="hidden space-y-1.5 pt-1">
@@ -450,7 +492,15 @@
         }
 
         // ==========================================
-        // HELPER LEGACY ROLES (KOMPATIBILITAS DATA LAMA)
+        // HELPER MULTI-FOTO (DIPISAHKAN '||')
+        // ==========================================
+        function parsePhotoUrls(fotoUrlStr) {
+            if (!fotoUrlStr || !fotoUrlStr.trim()) return [];
+            return fotoUrlStr.split('||').map(u => u.trim()).filter(Boolean);
+        }
+
+        // ==========================================
+        // HELPER LEGACY ROLES & PARSE PROYEK
         // ==========================================
         function parseLegacyRoles(rawStr) {
             if (!rawStr) return { mediator: '', beneficiary: '', funder: '' };
@@ -464,10 +514,6 @@
             return { mediator, beneficiary, funder };
         }
 
-        // ==========================================
-        // HELPER PARSE PROYEK (TERMASUK BENEFICIARY, FUNDER, MAIN CON, MEDIATOR)
-        // Format per proyek di status_projek: status::nilai::beneficiary::funder::maincon::mediator
-        // ==========================================
         function parseProjects(namaProjekStr, statusProjekStr, legacyDibawaOleh = "") {
             if (!namaProjekStr || !namaProjekStr.trim()) return [];
             const names = namaProjekStr.split('||').map(s => s.trim()).filter(Boolean);
@@ -524,19 +570,19 @@
         // ==========================================
         // DIRECT UPLOAD KE SUPABASE VIA XHR (BYPASS VERCEL + PROGRESS %)
         // ==========================================
-        function uploadDirectToSupabase(file, filePrefix, uiPrefix) {
+        function uploadDirectToSupabase(file, filePrefix, uiPrefix, labelPrefix = "") {
             return new Promise(async (resolve, reject) => {
                 try {
                     const fileSizeMB = file.size / (1024 * 1024);
                     if (fileSizeMB > 50) {
-                        reject(new Error(`⚠️ Ukuran file terlalu besar (${fileSizeMB.toFixed(1)} MB). Batas maksimal Supabase Storage Free Tier adalah 50 MB. Silakan kompres file atau tempel link Google Drive di Opsi 2.`));
+                        reject(new Error(`⚠️ File "${file.name}" terlalu besar (${fileSizeMB.toFixed(1)} MB). Batas maksimal Supabase Storage Free Tier adalah 50 MB.`));
                         return;
                     }
 
-                    updateUploadProgress(uiPrefix, 0, `Meminta izin upload (${fileSizeMB.toFixed(1)} MB)...`);
+                    updateUploadProgress(uiPrefix, 0, `${labelPrefix}Meminta izin upload (${fileSizeMB.toFixed(1)} MB)...`);
 
                     const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-                    const uniqueFileName = `${filePrefix}_${Date.now()}_${cleanName}`;
+                    const uniqueFileName = `${filePrefix}_${Date.now()}_${Math.floor(Math.random()*1000)}_${cleanName}`;
 
                     const ticketRes = await fetch('/api/index.py', {
                         method: 'POST',
@@ -557,18 +603,18 @@
                         if (ev.lengthComputable) {
                             const percent = Math.round((ev.loaded / ev.total) * 100);
                             const loadedMB = (ev.loaded / (1024 * 1024)).toFixed(1);
-                            updateUploadProgress(uiPrefix, percent, `Mengunggah (${loadedMB} / ${fileSizeMB.toFixed(1)} MB)...`);
+                            updateUploadProgress(uiPrefix, percent, `${labelPrefix}Mengunggah (${loadedMB} / ${fileSizeMB.toFixed(1)} MB)...`);
                         }
                     };
 
                     xhr.onload = function() {
                         if (xhr.status >= 200 && xhr.status < 300) {
-                            updateUploadProgress(uiPrefix, 100, "Upload selesai! Menyimpan ke database...");
+                            updateUploadProgress(uiPrefix, 100, `${labelPrefix}Selesai!`);
                             resolve(ticketData.public_url);
                         } else if (xhr.status === 413) {
-                            reject(new Error("Ditolak Supabase (413): Ukuran file melebihi batas limit bucket 'documents' di dashboard Supabase Anda. Cek Storage → Settings di Supabase."));
+                            reject(new Error("Ditolak Supabase (413): Ukuran file melebihi batas limit bucket 'documents' di dashboard Supabase Anda."));
                         } else {
-                            reject(new Error(`Gagal upload ke Supabase (Status ${xhr.status}). Pastikan bucket 'documents' aktif dan publik.`));
+                            reject(new Error(`Gagal upload ke Supabase (Status ${xhr.status}).`));
                         }
                     };
 
@@ -624,18 +670,122 @@
 
             let html = '';
             listToUse.forEach(c => {
-                html += `<optgroup label="🏢 ${c.perusahaan}">`;
+                html += `<optgroup label="🏢 ${escapeAttr(c.perusahaan)}">`;
                 const isGenSel = (normSelected === 'Umum' && (!filterCustId || String(c.id) === String(filterCustId))) ? 'selected' : '';
                 html += `<option value="${c.id}||Umum" ${isGenSel}>🏢 ${c.perusahaan} — Dokumen Umum Perusahaan (Tanpa Proyek)</option>`;
                 
                 const projs = parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh);
                 projs.forEach(p => {
                     const isProjSel = (normSelected === p.name && (!filterCustId || String(c.id) === String(filterCustId))) ? 'selected' : '';
-                    html += `<option value="${c.id}||${p.name}" ${isProjSel}>📁 Proyek: ${p.name} (${c.perusahaan})</option>`;
+                    html += `<option value="${c.id}||${escapeAttr(p.name)}" ${isProjSel}>📁 Proyek: ${p.name} (${c.perusahaan})</option>`;
                 });
                 html += `</optgroup>`;
             });
             sel.innerHTML = html;
+        }
+
+        // ==========================================
+        // UPLOAD FOTO LANGSUNG (TANPA TAMBAH PROGRESS / MEETING)
+        // ==========================================
+        function openPhotoUploadModal(isGlobal = false) {
+            if (globalCustomers.length === 0) { alert("Tambahkan data Customer terlebih dahulu."); return; }
+            isGlobalPhotoUpload = isGlobal;
+            resetUploadUI('photo');
+            document.getElementById('photo-caption').value = "";
+            document.getElementById('photo-files').value = "";
+
+            const wrapper = document.getElementById('photo-projek-wrapper');
+            const dropdown = document.getElementById('photo-projek-dropdown');
+            const hiddenProj = document.getElementById('photo-projek-hidden');
+
+            if (isGlobal) {
+                document.getElementById('modal-photo-title').innerText = "🖼️ Upload Foto ke Galeri";
+                wrapper.classList.remove('hidden');
+                hiddenProj.value = "";
+                let html = '';
+                globalCustomers.forEach(c => {
+                    html += `<optgroup label="🏢 ${escapeAttr(c.perusahaan)}">`;
+                    html += `<option value="${escapeAttr(c.perusahaan)} (Umum)">🏢 ${c.perusahaan} (Umum)</option>`;
+                    parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh).forEach(p => {
+                        html += `<option value="${escapeAttr(p.name)}">📁 Proyek: ${p.name} (${c.perusahaan})</option>`;
+                    });
+                    html += `</optgroup>`;
+                });
+                dropdown.innerHTML = html;
+            } else if (currentProject === '__ALL__' || currentProject === 'Umum') {
+                document.getElementById('modal-photo-title').innerText = `🖼️ Upload Foto — ${currentCompanyName}`;
+                wrapper.classList.remove('hidden');
+                hiddenProj.value = "";
+                const c = globalCustomers.find(item => String(item.id) === String(currentCustomerId));
+                const projs = c ? parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh) : [];
+                let opts = `<option value="${escapeAttr(currentCompanyName)} (Umum)">🏢 ${currentCompanyName} (Umum)</option>`;
+                projs.forEach(p => { opts += `<option value="${escapeAttr(p.name)}">📁 Proyek: ${p.name}</option>`; });
+                dropdown.innerHTML = opts;
+            } else {
+                document.getElementById('modal-photo-title').innerText = `🖼️ Upload Foto (${currentProject})`;
+                wrapper.classList.add('hidden');
+                hiddenProj.value = currentProject;
+            }
+
+            toggleModal(true, 'photo-upload-modal');
+        }
+
+        async function saveStandalonePhotos(e) {
+            const btn = e.target;
+            resetUploadUI('photo');
+
+            const selectedFiles = Array.from(document.getElementById('photo-files').files || []);
+            if (selectedFiles.length === 0) {
+                showUploadStatus('photo', "⚠️ Pilih minimal 1 foto terlebih dahulu.", true);
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = `Mengunggah ${selectedFiles.length} foto...`;
+
+            try {
+                const useDropdown = !document.getElementById('photo-projek-wrapper').classList.contains('hidden');
+                const targetProj = useDropdown
+                    ? document.getElementById('photo-projek-dropdown').value
+                    : document.getElementById('photo-projek-hidden').value;
+                const caption = document.getElementById('photo-caption').value.trim() || 'Foto Galeri';
+                const safePrefix = targetProj.replace(/[^a-zA-Z0-9]/g, '_');
+
+                const uploadedUrls = [];
+                for (let i = 0; i < selectedFiles.length; i++) {
+                    const label = selectedFiles.length > 1 ? `Foto ${i + 1}/${selectedFiles.length}: ` : '';
+                    const url = await uploadDirectToSupabase(selectedFiles[i], safePrefix, 'photo', label);
+                    uploadedUrls.push(url);
+                }
+
+                btn.innerText = "Menyimpan ke galeri...";
+                const formData = new FormData();
+                formData.append('action', 'meeting');
+                formData.append('nama_projek', targetProj);
+                formData.append('tanggal', new Date().toISOString().split('T')[0]);
+                formData.append('jam', '');
+                formData.append('judul', caption);
+                formData.append('mom', '__GALLERY_ONLY__');
+                formData.append('foto_url_direct', uploadedUrls.join('||'));
+
+                const res = await fetch('/api/index.py', { method: 'POST', body: formData });
+                if (res.ok) {
+                    showUploadStatus('photo', `✅ ${uploadedUrls.length} foto berhasil ditambahkan ke galeri!`, false);
+                    setTimeout(() => {
+                        toggleModal(false, 'photo-upload-modal');
+                        if (isGlobalPhotoUpload) fetchGlobalPhotos();
+                        else fetchMeetingsAndPhotos();
+                    }, 500);
+                } else {
+                    const err = await res.json();
+                    showUploadStatus('photo', "❌ Gagal menyimpan foto: " + (err.error || "Terjadi kesalahan."), true);
+                }
+            } catch (err) {
+                showUploadStatus('photo', "❌ " + err.message, true);
+            }
+
+            btn.disabled = false;
+            btn.innerText = "Upload Foto";
         }
 
         // ==========================================
@@ -699,7 +849,7 @@
         }
 
         // ==========================================
-        // MENU 1: CUSTOMER & PROYEK (ROW PER PROYEK DENGAN ROWSPAN)
+        // MENU 1: CUSTOMER & PROYEK
         // ==========================================
         function filterCustomers() {
             const query = document.getElementById('search-input').value.toLowerCase();
@@ -859,6 +1009,47 @@
         }
 
         // ==========================================
+        // HAPUS RIWAYAT MEETING & HAPUS FOTO SATUAN
+        // ==========================================
+        async function deleteMeeting(meetingId, judul) {
+            if (!confirm(`Yakin ingin menghapus riwayat "${judul}" beserta semua foto lampirannya?`)) return;
+            try {
+                const res = await fetch('/api/index.py', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'delete_meeting', id: meetingId })
+                });
+                if (res.ok) {
+                    if (!document.getElementById('detail-view').classList.contains('hidden')) fetchMeetingsAndPhotos();
+                    if (!document.getElementById('section-photos').classList.contains('hidden')) fetchGlobalPhotos();
+                } else {
+                    alert("Gagal menghapus riwayat meeting.");
+                }
+            } catch (e) {
+                alert("Error jaringan saat menghapus riwayat.");
+            }
+        }
+
+        async function deletePhoto(meetingId, photoUrl, isGlobal) {
+            if (!confirm("Yakin ingin menghapus foto ini dari galeri?")) return;
+            try {
+                const res = await fetch('/api/index.py', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'delete_foto', meeting_id: meetingId, photo_url: photoUrl })
+                });
+                if (res.ok) {
+                    if (isGlobal || !document.getElementById('section-photos').classList.contains('hidden')) fetchGlobalPhotos();
+                    if (!document.getElementById('detail-view').classList.contains('hidden')) fetchMeetingsAndPhotos();
+                } else {
+                    alert("Gagal menghapus foto.");
+                }
+            } catch (e) {
+                alert("Error jaringan saat menghapus foto.");
+            }
+        }
+
+        // ==========================================
         // MENU 2: SEMUA DOKUMEN GLOBAL
         // ==========================================
         async function fetchGlobalDocuments() {
@@ -936,7 +1127,7 @@
         }
 
         // ==========================================
-        // MENU 3: SEMUA FOTO GLOBAL
+        // MENU 3: SEMUA FOTO GLOBAL (MULTI-FOTO + TOMBOL HAPUS)
         // ==========================================
         async function fetchGlobalPhotos() {
             const gallery = document.getElementById('global-photo-gallery');
@@ -948,28 +1139,41 @@
                 }
                 const res = await fetch('/api/index.py?tipe=all_meetings');
                 const allMeetings = await res.json();
-                const withPhotos = allMeetings.filter(m => m.foto_url);
-                projectImages = withPhotos.map(m => m.foto_url);
 
-                if (withPhotos.length === 0) {
+                const flatPhotos = [];
+                allMeetings.forEach(m => {
+                    parsePhotoUrls(m.foto_url).forEach(url => {
+                        flatPhotos.push({
+                            url: url,
+                            meetingId: m.id,
+                            projek: m.nama_projek || 'Proyek Umum',
+                            judul: m.judul || 'Dokumentasi',
+                            tanggal: m.tanggal || '-'
+                        });
+                    });
+                });
+
+                projectImages = flatPhotos.map(p => p.url);
+
+                if (flatPhotos.length === 0) {
                     gallery.innerHTML = '<div class="text-center p-6 bg-white rounded-xl border border-dashed text-gray-500 text-xs">Belum ada foto yang diunggah.</div>';
                     return;
                 }
 
                 const projToCompany = {};
                 globalCustomers.forEach(c => {
+                    projToCompany[(c.perusahaan + ' (umum)').toLowerCase()] = c.perusahaan;
                     parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh).forEach(p => {
                         projToCompany[p.name.toLowerCase()] = c.perusahaan;
                     });
                 });
 
                 const grouped = {};
-                withPhotos.forEach((m, idx) => {
-                    const projName = m.nama_projek || 'Proyek Umum';
-                    const ptName = projToCompany[projName.toLowerCase()] || 'Perusahaan';
-                    if (!grouped[projName]) grouped[projName] = {};
-                    if (!grouped[projName][ptName]) grouped[projName][ptName] = [];
-                    grouped[projName][ptName].push({ meeting: m, lightboxIdx: idx });
+                flatPhotos.forEach((p, idx) => {
+                    const ptName = projToCompany[p.projek.toLowerCase()] || 'Perusahaan';
+                    if (!grouped[p.projek]) grouped[p.projek] = {};
+                    if (!grouped[p.projek][ptName]) grouped[p.projek][ptName] = [];
+                    grouped[p.projek][ptName].push({ ...p, lightboxIdx: idx });
                 });
 
                 let html = '';
@@ -988,13 +1192,14 @@
                                 <p class="text-[11px] font-bold text-gray-700 mb-2">🏢 Customer: ${ptName} (${items.length} foto)</p>
                                 <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
                                     ${items.map(item => `
-                                        <div class="bg-gray-50 rounded-lg border overflow-hidden group cursor-pointer flex flex-col" onclick="openLightbox(${item.lightboxIdx})">
+                                        <div class="bg-gray-50 rounded-lg border overflow-hidden group cursor-pointer flex flex-col relative" onclick="openLightbox(${item.lightboxIdx})">
+                                            <button onclick="event.stopPropagation(); deletePhoto('${item.meetingId}', '${item.url.replace(/'/g, "\\'")}', true)" class="absolute top-1.5 right-1.5 z-10 bg-red-600/90 hover:bg-red-700 text-white text-[10px] px-1.5 py-0.5 rounded shadow font-bold" title="Hapus Foto">🗑️</button>
                                             <div class="aspect-square overflow-hidden bg-gray-200">
-                                                <img src="${item.meeting.foto_url}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                                                <img src="${item.url}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
                                             </div>
                                             <div class="p-1.5">
-                                                <p class="text-[11px] text-gray-800 font-bold truncate">${item.meeting.judul || 'Dokumentasi'}</p>
-                                                <p class="text-[10px] text-gray-400">📅 ${item.meeting.tanggal || '-'}</p>
+                                                <p class="text-[11px] text-gray-800 font-bold truncate">${item.judul}</p>
+                                                <p class="text-[10px] text-gray-400">📅 ${item.tanggal}</p>
                                             </div>
                                         </div>
                                     `).join('')}
@@ -1006,24 +1211,6 @@
                 });
                 gallery.innerHTML = html;
             } catch (e) { gallery.innerHTML = '<p class="text-red-500 text-xs">Gagal memuat foto.</p>'; }
-        }
-
-        function openGlobalPhotoModal() {
-            isGlobalPhotoUpload = true;
-            const projs = getAllProjectsList();
-            if (projs.length === 0) { alert("Tambahkan Customer terlebih dahulu."); return; }
-            
-            resetUploadUI('meet');
-            document.getElementById('modal-progress-title').innerText = "Upload Foto Progress Baru";
-            document.getElementById('edit-id').value = "";
-            document.getElementById('edit-projek-Select-wrapper').classList.remove('hidden');
-            document.getElementById('edit-projek-dropdown').innerHTML = projs.map(p => `<option value="${p.project}">📁 ${p.project} — 🏢 ${p.company}</option>`).join('');
-            document.getElementById('edit-tanggal').value = new Date().toISOString().split('T')[0];
-            document.getElementById('edit-jam').value = "10:00";
-            document.getElementById('edit-judul').value = "";
-            document.getElementById('edit-mom').value = "";
-            document.getElementById('edit-foto').value = "";
-            toggleModal(true, 'meeting-detail-modal');
         }
 
         // ==========================================
@@ -1106,25 +1293,37 @@
                 const queryProj = currentProject === 'Umum' ? `${currentCompanyName} (Umum)` : currentProject;
                 const res = await fetch(`/api/index.py?tipe=meeting&projek=${encodeURIComponent(queryProj)}&customer_id=${encodeURIComponent(currentCustomerId)}`);
                 meetingsData = await res.json();
-                const withPhotos = meetingsData.filter(m => m.foto_url);
-                projectImages = withPhotos.map(m => m.foto_url);
 
-                if (withPhotos.length === 0) {
+                // Kumpulkan SEMUA foto (termasuk foto upload langsung tanpa progress)
+                const flatPhotos = [];
+                meetingsData.forEach(m => {
+                    parsePhotoUrls(m.foto_url).forEach(url => {
+                        flatPhotos.push({
+                            url: url,
+                            meetingId: m.id,
+                            projek: m.nama_projek || 'Umum'
+                        });
+                    });
+                });
+                projectImages = flatPhotos.map(p => p.url);
+
+                // RENDER GALERI FOTO DENGAN TOMBOL HAPUS SATUAN
+                if (flatPhotos.length === 0) {
                     gallery.innerHTML = '<div class="text-center py-6 text-gray-400 text-xs">Belum ada foto.</div>';
                 } else if (currentProject === '__ALL__') {
                     const groupedPhotos = {};
-                    withPhotos.forEach((m, idx) => {
-                        const pKey = m.nama_projek || 'Umum';
-                        if (!groupedPhotos[pKey]) groupedPhotos[pKey] = [];
-                        groupedPhotos[pKey].push({ m, idx });
+                    flatPhotos.forEach((item, idx) => {
+                        if (!groupedPhotos[item.projek]) groupedPhotos[item.projek] = [];
+                        groupedPhotos[item.projek].push({ ...item, idx });
                     });
                     gallery.innerHTML = Object.keys(groupedPhotos).map(pKey => `
                         <div class="bg-white p-2.5 rounded-lg border border-gray-200">
-                            <p class="text-[11px] font-bold text-indigo-800 mb-2">📁 Proyek: ${pKey}</p>
+                            <p class="text-[11px] font-bold text-indigo-800 mb-2">📁 Proyek: ${pKey} (${groupedPhotos[pKey].length} foto)</p>
                             <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
                                 ${groupedPhotos[pKey].map(item => `
                                     <div class="relative group cursor-pointer aspect-square" onclick="openLightbox(${item.idx})">
-                                        <img src="${item.m.foto_url}" class="w-full h-full object-cover rounded-lg border shadow-sm group-hover:scale-105 transition-all">
+                                        <button onclick="event.stopPropagation(); deletePhoto('${item.meetingId}', '${item.url.replace(/'/g, "\\'")}', false)" class="absolute top-1 right-1 z-10 bg-red-600/90 hover:bg-red-700 text-white text-[10px] px-1.5 py-0.5 rounded shadow font-bold" title="Hapus Foto">🗑️</button>
+                                        <img src="${item.url}" class="w-full h-full object-cover rounded-lg border shadow-sm group-hover:scale-105 transition-all">
                                     </div>
                                 `).join('')}
                             </div>
@@ -1132,17 +1331,26 @@
                     `).join('');
                 } else {
                     gallery.innerHTML = `<div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">` +
-                        projectImages.map((url, idx) => `
+                        flatPhotos.map((item, idx) => `
                         <div class="relative group cursor-pointer aspect-square" onclick="openLightbox(${idx})">
-                            <img src="${url}" class="w-full h-full object-cover rounded-xl border border-gray-200 shadow-sm group-hover:scale-105 transition-all">
+                            <button onclick="event.stopPropagation(); deletePhoto('${item.meetingId}', '${item.url.replace(/'/g, "\\'")}', false)" class="absolute top-1 right-1 z-10 bg-red-600/90 hover:bg-red-700 text-white text-[10px] px-1.5 py-0.5 rounded shadow font-bold" title="Hapus Foto">🗑️</button>
+                            <img src="${item.url}" class="w-full h-full object-cover rounded-xl border border-gray-200 shadow-sm group-hover:scale-105 transition-all">
                         </div>`).join('') + `</div>`;
                 }
 
-                if (meetingsData.length === 0) { 
+                // FILTER: Hanya tampilkan riwayat meeting/progress (sembunyikan __GALLERY_ONLY__)
+                const visibleMeetings = meetingsData
+                    .map((m, origIdx) => ({ m, origIdx }))
+                    .filter(item => item.m.mom !== '__GALLERY_ONLY__');
+
+                if (visibleMeetings.length === 0) { 
                     list.innerHTML = '<div class="text-center p-4 text-gray-500 border border-dashed rounded-xl text-xs">Belum ada riwayat meeting.</div>'; return; 
                 }
                 
-                list.innerHTML = meetingsData.map((m, idx) => `
+                list.innerHTML = visibleMeetings.map(({ m, origIdx }) => {
+                    const photoCount = parsePhotoUrls(m.foto_url).length;
+                    const safeTitle = (m.judul || 'Riwayat').replace(/'/g, "\\'");
+                    return `
                     <div class="border p-3 rounded-xl bg-white shadow-sm hover:border-blue-300 transition-colors">
                         <div class="flex justify-between items-start mb-1">
                             <div>
@@ -1156,10 +1364,14 @@
                         </div>
                         <p class="text-xs text-gray-600 mb-2 whitespace-pre-wrap">${m.mom || ''}</p>
                         <div class="flex justify-between items-center border-t border-dashed pt-2">
-                            ${m.foto_url ? `<span class="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded font-bold">📸 Ada Foto</span>` : `<span></span>`}
-                            <button onclick="openEditMeeting(${idx})" class="bg-gray-100 text-gray-700 text-[11px] px-3 py-1 rounded font-bold hover:bg-gray-200">✏️ Edit</button>
+                            ${photoCount > 0 ? `<span class="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded font-bold">📸 ${photoCount} Foto</span>` : `<span></span>`}
+                            <div class="flex gap-1.5">
+                                <button onclick="openEditMeeting(${origIdx})" class="bg-gray-100 text-gray-700 text-[11px] px-2.5 py-1 rounded font-bold hover:bg-gray-200">✏️ Edit</button>
+                                <button onclick="deleteMeeting('${m.id}', '${safeTitle}')" class="bg-red-50 text-red-600 border border-red-200 text-[11px] px-2.5 py-1 rounded font-bold hover:bg-red-100">🗑️ Hapus</button>
+                            </div>
                         </div>
-                    </div>`).join('');
+                    </div>`;
+                }).join('');
             } catch (e) { list.innerHTML = '<p class="text-red-500 text-xs">Error.</p>'; }
         }
 
@@ -1225,7 +1437,7 @@
         }
 
         // ==========================================
-        // FORM CUSTOMER & MULTI-PROYEK (DROPDOWN PERAN DI DALAM SETIAP PROYEK)
+        // FORM CUSTOMER & MULTI-PROYEK
         // ==========================================
         function buildProjectRoleField(roleKey, label, selectedVal = "") {
             let options = `<option value="">-- Pilih ${label} --</option>`;
@@ -1521,13 +1733,15 @@
                 let opts = `<option value="${escapeAttr(currentCompanyName)} (Umum)">🏢 ${currentCompanyName} (Umum)</option>`;
                 projs.forEach(p => { opts += `<option value="${escapeAttr(p.name)}">📁 Proyek: ${p.name}</option>`; });
                 document.getElementById('edit-projek-dropdown').innerHTML = opts;
-                document.getElementById('modal-progress-title').innerText = `Tambah Progress / Foto Baru`;
+                document.getElementById('modal-progress-title').innerText = `Tambah Progress / Riwayat Baru`;
             } else {
                 document.getElementById('edit-projek-Select-wrapper').classList.add('hidden');
                 document.getElementById('edit-projek').value = currentProject;
                 document.getElementById('modal-progress-title').innerText = `Tambah Progress (${currentProject})`;
             }
             document.getElementById('edit-id').value = "";
+            document.getElementById('edit-foto-lama').value = "";
+            document.getElementById('edit-foto-existing-info').classList.add('hidden');
             document.getElementById('edit-tanggal').value = new Date().toISOString().split('T')[0];
             document.getElementById('edit-jam').value = "";
             document.getElementById('edit-judul').value = "";
@@ -1541,11 +1755,25 @@
             resetUploadUI('meet');
             document.getElementById('edit-projek-Select-wrapper').classList.add('hidden');
             const m = meetingsData[index];
+            const existingPhotos = parsePhotoUrls(m.foto_url);
+
             document.getElementById('modal-progress-title').innerText = "Perbarui Progress";
-            document.getElementById('edit-id').value = m.id; document.getElementById('edit-projek').value = m.nama_projek;
-            document.getElementById('edit-tanggal').value = m.tanggal || ''; document.getElementById('edit-jam').value = m.jam || '';
-            document.getElementById('edit-judul').value = m.judul || ''; document.getElementById('edit-mom').value = m.mom || '';
+            document.getElementById('edit-id').value = m.id;
+            document.getElementById('edit-foto-lama').value = m.foto_url || '';
+            document.getElementById('edit-projek').value = m.nama_projek;
+            document.getElementById('edit-tanggal').value = m.tanggal || '';
+            document.getElementById('edit-jam').value = m.jam || '';
+            document.getElementById('edit-judul').value = m.judul || '';
+            document.getElementById('edit-mom').value = m.mom || '';
             document.getElementById('edit-foto').value = '';
+
+            const infoEl = document.getElementById('edit-foto-existing-info');
+            if (existingPhotos.length > 0) {
+                infoEl.innerText = `📸 Saat ini tersimpan ${existingPhotos.length} foto. Foto baru yang dipilih akan ditambahkan.`;
+                infoEl.classList.remove('hidden');
+            } else {
+                infoEl.classList.add('hidden');
+            }
             toggleModal(true, 'meeting-detail-modal');
         }
 
@@ -1553,15 +1781,24 @@
             const btn = e.target; btn.disabled = true; btn.innerText = "Memproses...";
             resetUploadUI('meet');
             try {
-                const useDropdown = isGlobalPhotoUpload || ((currentProject === '__ALL__' || currentProject === 'Umum') && !document.getElementById('edit-id').value);
+                const useDropdown = (currentProject === '__ALL__' || currentProject === 'Umum') && !document.getElementById('edit-id').value;
                 const targetProj = useDropdown ? document.getElementById('edit-projek-dropdown').value : document.getElementById('edit-projek').value;
                 
-                let uploadedFotoUrl = "";
-                const foto = document.getElementById('edit-foto').files[0];
-                if (foto) {
-                    btn.innerText = "Mengunggah...";
-                    uploadedFotoUrl = await uploadDirectToSupabase(foto, targetProj.replace(/[^a-zA-Z0-9]/g, '_'), 'meet');
+                const existingUrls = parsePhotoUrls(document.getElementById('edit-foto-lama').value);
+                const selectedFiles = Array.from(document.getElementById('edit-foto').files || []);
+                const newUrls = [];
+
+                if (selectedFiles.length > 0) {
+                    btn.innerText = `Mengunggah ${selectedFiles.length} foto...`;
+                    const safePrefix = targetProj.replace(/[^a-zA-Z0-9]/g, '_');
+                    for (let i = 0; i < selectedFiles.length; i++) {
+                        const label = selectedFiles.length > 1 ? `Foto ${i + 1}/${selectedFiles.length}: ` : '';
+                        const uploadedUrl = await uploadDirectToSupabase(selectedFiles[i], safePrefix, 'meet', label);
+                        newUrls.push(uploadedUrl);
+                    }
                 }
+
+                const combinedFotoUrls = [...existingUrls, ...newUrls].join('||');
 
                 const formData = new FormData();
                 formData.append('action', 'meeting');
@@ -1569,17 +1806,16 @@
                 formData.append('nama_projek', targetProj);
                 formData.append('tanggal', document.getElementById('edit-tanggal').value);
                 formData.append('jam', document.getElementById('edit-jam').value);
-                formData.append('judul', document.getElementById('edit-judul').value || 'Dokumentasi Proyek');
+                formData.append('judul', document.getElementById('edit-judul').value || 'Progress Proyek');
                 formData.append('mom', document.getElementById('edit-mom').value);
-                if (uploadedFotoUrl) formData.append('foto_url_direct', uploadedFotoUrl);
+                if (combinedFotoUrls) formData.append('foto_url_direct', combinedFotoUrls);
                 
                 const res = await fetch('/api/index.py', { method: 'POST', body: formData });
                 if (res.ok) {
-                    showUploadStatus('meet', "✅ Progress & foto berhasil disimpan!", false);
+                    showUploadStatus('meet', `✅ Progress${newUrls.length ? ` & ${newUrls.length} foto baru` : ''} berhasil disimpan!`, false);
                     setTimeout(() => {
                         toggleModal(false, 'meeting-detail-modal'); 
-                        if (isGlobalPhotoUpload) fetchGlobalPhotos();
-                        else fetchMeetingsAndPhotos();
+                        fetchMeetingsAndPhotos();
                     }, 500);
                 } else {
                     const err = await res.json();
