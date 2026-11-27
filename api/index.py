@@ -53,6 +53,7 @@ def master_route(path):
     if request.method == 'GET':
         tipe = request.args.get('tipe', 'customer')
         projek = request.args.get('projek')
+        projeks_param = request.args.get('projeks', '')
         customer_id = request.args.get('customer_id') 
         
         try:
@@ -63,20 +64,38 @@ def master_route(path):
                 res = supabase.table('meetings').select('*').order('tanggal', desc=True).order('jam', desc=True).execute()
                 return jsonify(res.data), 200
             elif tipe == 'dokumen' and customer_id:
-                res = supabase.table('documents').select('*').eq('customer_id', customer_id).order('uploaded_at', desc=True).execute()
-                return jsonify(res.data), 200
+                related_projs = [p.strip().lower() for p in projeks_param.split('||') if p.strip()]
+                if related_projs:
+                    # Ambil dokumen milik customer_id ini ATAU dokumen yang ditandai proyek terkait
+                    all_docs = supabase.table('documents').select('*').order('uploaded_at', desc=True).execute().data or []
+                    filtered_docs = []
+                    for d in all_docs:
+                        if str(d.get('customer_id')) == str(customer_id):
+                            filtered_docs.append(d)
+                            continue
+                        kat = (d.get('kategori_file') or '').strip()
+                        if kat.startswith('[') and ']' in kat:
+                            p_tag = kat[1:kat.index(']')].strip().lower()
+                            if p_tag in related_projs:
+                                filtered_docs.append(d)
+                    return jsonify(filtered_docs), 200
+                else:
+                    res = supabase.table('documents').select('*').eq('customer_id', customer_id).order('uploaded_at', desc=True).execute()
+                    return jsonify(res.data), 200
             elif tipe == 'meeting':
                 if projek == '__ALL__' and customer_id:
-                    c_res = supabase.table('customers').select('nama_projek, perusahaan').eq('id', customer_id).execute()
-                    if c_res.data:
-                        raw_projs = c_res.data[0].get('nama_projek') or ''
-                        pt_name = c_res.data[0].get('perusahaan') or ''
-                        projs = [p.strip() for p in raw_projs.split('||') if p.strip()]
-                        if pt_name:
-                            projs.append(f"{pt_name} (Umum)")
-                        if projs:
-                            res = supabase.table('meetings').select('*').in_('nama_projek', projs).order('tanggal', desc=True).order('jam', desc=True).execute()
-                            return jsonify(res.data), 200
+                    projs = [p.strip() for p in projeks_param.split('||') if p.strip()]
+                    if not projs:
+                        c_res = supabase.table('customers').select('nama_projek, perusahaan').eq('id', customer_id).execute()
+                        if c_res.data:
+                            raw_projs = c_res.data[0].get('nama_projek') or ''
+                            pt_name = c_res.data[0].get('perusahaan') or ''
+                            projs = [p.strip() for p in raw_projs.split('||') if p.strip()]
+                            if pt_name:
+                                projs.append(f"{pt_name} (Umum)")
+                    if projs:
+                        res = supabase.table('meetings').select('*').in_('nama_projek', projs).order('tanggal', desc=True).order('jam', desc=True).execute()
+                        return jsonify(res.data), 200
                     return jsonify([]), 200
                 elif projek:
                     res = supabase.table('meetings').select('*').eq('nama_projek', projek).order('tanggal', desc=True).order('jam', desc=True).execute()
@@ -139,6 +158,43 @@ def master_route(path):
                         supabase.table('meetings').update({"foto_url": new_foto_url}).eq('id', meeting_id).execute()
                     return jsonify({"message": "Foto dihapus"}), 200
                 except Exception as e: return jsonify({"error": str(e)}), 500
+
+            # --- TAMBAH / PERBARUI PROYEK & PERAN LANGSUNG DARI FORM MEETING ---
+            if action == 'upsert_project':
+                owner_id = data.get('owner_id')
+                proj_name = (data.get('nama_projek') or '').strip().replace('||', '/')
+                status_entry = (data.get('status_entry') or '').strip()
+                if not owner_id or not proj_name:
+                    return jsonify({"error": "Customer pemilik & nama proyek wajib diisi"}), 400
+                try:
+                    c_res = supabase.table('customers').select('id, nama_projek, status_projek').eq('id', owner_id).execute()
+                    if not c_res.data:
+                        return jsonify({"error": "Customer tidak ditemukan"}), 404
+                    c_row = c_res.data[0]
+                    names = [p.strip() for p in (c_row.get('nama_projek') or '').split('||') if p.strip()]
+                    statuses = [s.strip() for s in (c_row.get('status_projek') or '').split('||')]
+                    while len(statuses) < len(names):
+                        statuses.append('On Progress')
+
+                    found_idx = -1
+                    for idx, n in enumerate(names):
+                        if n.lower() == proj_name.lower():
+                            found_idx = idx
+                            break
+
+                    if found_idx >= 0:
+                        statuses[found_idx] = status_entry
+                    else:
+                        names.append(proj_name)
+                        statuses.append(status_entry)
+
+                    supabase.table('customers').update({
+                        "nama_projek": '||'.join(names),
+                        "status_projek": '||'.join(statuses)
+                    }).eq('id', owner_id).execute()
+                    return jsonify({"message": "Proyek diperbarui"}), 200
+                except Exception as e:
+                    return jsonify({"error": str(e)}), 500
 
             # --- MINTA TIKET DIRECT UPLOAD KE SUPABASE (BYPASS LIMIT VERCEL) ---
             if action == 'get_upload_url':
