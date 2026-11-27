@@ -20,13 +20,14 @@
         </div>
     </div>
 
-    <!-- LAYAR UTAMA DENGAN 3 MENU NAVIGASI -->
+    <!-- LAYAR UTAMA DENGAN 4 MENU NAVIGASI -->
     <div id="dashboard-view" class="hidden min-h-screen flex-col">
         <header class="bg-blue-700 text-white px-4 py-2.5 flex flex-wrap justify-between items-center shadow-md gap-3 sticky top-0 z-30">
-            <div class="flex items-center gap-4">
+            <div class="flex items-center gap-3 flex-wrap">
                 <h1 class="text-lg font-bold tracking-wide">☁️ Cloud CRM</h1>
-                <nav class="flex gap-1.5">
-                    <button id="nav-customers" onclick="switchMainMenu('customers')" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm transition-all">👥 Customer & Proyek</button>
+                <nav class="flex gap-1.5 flex-wrap">
+                    <button id="nav-customers" onclick="switchMainMenu('customers')" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm transition-all">👥 Customer</button>
+                    <button id="nav-projects" onclick="switchMainMenu('projects')" class="px-3 py-1 rounded-lg text-xs font-bold text-blue-100 hover:bg-blue-600 transition-all">📁 Proyek</button>
                     <button id="nav-documents" onclick="switchMainMenu('documents')" class="px-3 py-1 rounded-lg text-xs font-bold text-blue-100 hover:bg-blue-600 transition-all">📂 Semua Dokumen</button>
                     <button id="nav-photos" onclick="switchMainMenu('photos')" class="px-3 py-1 rounded-lg text-xs font-bold text-blue-100 hover:bg-blue-600 transition-all">🖼️ Semua Foto</button>
                 </nav>
@@ -34,15 +35,16 @@
             <button onclick="handleLogout()" class="bg-red-500 px-3 py-1 rounded-lg text-xs hover:bg-red-600 font-bold">Logout</button>
         </header>
 
-        <!-- MENU 1: DATA CUSTOMER & PROYEK (COMPACT MODE) -->
+        <!-- MENU 1: DATA CUSTOMER & PROYEK -->
         <main id="section-customers" class="flex-1 p-3 md:p-4 max-w-full mx-auto w-full">
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-3 gap-2">
                 <div class="flex items-center gap-3 w-full md:w-auto">
                     <h2 class="text-lg font-bold text-gray-800 shrink-0">Daftar Pelanggan</h2>
-                    <input type="text" id="search-input" onkeyup="filterCustomers()" placeholder="🔍 Cari PT, PIC, projek, beneficiary, funder, main con, mediator..." class="w-full md:w-96 px-3 py-1.5 text-xs border rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:outline-none text-gray-700 font-medium bg-white">
+                    <input type="text" id="search-input" onkeyup="filterCustomers()" placeholder="🔍 Cari PT, PIC, projek, beneficiary, applicant, funder, investor..." class="w-full md:w-96 px-3 py-1.5 text-xs border rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:outline-none text-gray-700 font-medium bg-white">
                 </div>
                 <div class="flex flex-wrap gap-1.5 w-full md:w-auto">
-                    <button onclick="openWordEditor()" class="bg-indigo-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-indigo-700 shadow-sm text-xs">📝 Word Studio</button>
+                    <button onclick="openGlobalAddMeeting()" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-blue-700 shadow-sm text-xs">📝 + Riwayat Meeting</button>
+                    <button onclick="openWordEditor()" class="bg-indigo-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-indigo-700 shadow-sm text-xs">📄 Word Studio</button>
                     <button onclick="openDocModal(true)" class="bg-purple-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-purple-700 shadow-sm text-xs">+ Upload Dokumen</button>
                     <button onclick="openScheduleModal()" class="bg-yellow-500 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-yellow-600 shadow-sm text-xs">📅 Buat Jadwal</button>
                     <button onclick="openAddCustomer()" class="bg-green-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-green-700 shadow-sm text-xs">+ Tambah Customer</button>
@@ -54,14 +56,16 @@
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-gray-100 border-b border-gray-200 text-[10px] uppercase tracking-wider text-gray-600">
-                                <th class="px-2.5 py-2 font-bold">Perusahaan</th>
-                                <th class="px-2.5 py-2 font-bold">Kontak & Telepon</th>
-                                <th class="px-2.5 py-2 font-bold">Projek, Nilai & Status</th>
-                                <th class="px-2.5 py-2 font-bold">Beneficiary</th>
-                                <th class="px-2.5 py-2 font-bold">Funder</th>
-                                <th class="px-2.5 py-2 font-bold">Main Con</th>
-                                <th class="px-2.5 py-2 font-bold">Mediator</th>
-                                <th class="px-2.5 py-2 font-bold text-center w-32">Aksi</th>
+                                <th class="px-2 py-2 font-bold">Perusahaan</th>
+                                <th class="px-2 py-2 font-bold">Kontak & Telp</th>
+                                <th class="px-2 py-2 font-bold">Projek, Nilai & Status</th>
+                                <th class="px-2 py-2 font-bold">Beneficiary</th>
+                                <th class="px-2 py-2 font-bold">Applicant</th>
+                                <th class="px-2 py-2 font-bold">Funder</th>
+                                <th class="px-2 py-2 font-bold">Investor</th>
+                                <th class="px-2 py-2 font-bold">Main Con</th>
+                                <th class="px-2 py-2 font-bold">Mediator</th>
+                                <th class="px-2 py-2 font-bold text-center w-28">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="customer-table-body" class="divide-y divide-gray-100 text-xs"></tbody>
@@ -70,12 +74,31 @@
             </div>
         </main>
 
-        <!-- MENU 2: SEMUA DOKUMEN GLOBAL -->
+        <!-- MENU 2: HALAMAN PROYEK (DAFTAR PROYEK & CUSTOMER TERLIBAT) -->
+        <main id="section-projects" class="hidden flex-1 p-4 md:p-6 max-w-full mx-auto w-full">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-3">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-800">📁 Daftar Proyek & Customer Terlibat</h2>
+                    <p class="text-xs text-gray-500">Setiap proyek menampilkan seluruh pihak/customer yang terlibat (Pemilik, Beneficiary, Applicant, Funder, Investor, Main Con, Mediator).</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="openGlobalAddMeeting()" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-blue-700 shadow-sm text-xs">📝 + Tambah Meeting / Proyek Baru</button>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <input type="text" id="search-proj-input" onkeyup="filterProjectsPage()" placeholder="🔍 Cari nama proyek, status, atau nama customer yang terlibat..." class="w-full md:w-1/2 px-3 py-2 text-xs border rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 focus:outline-none text-gray-700 font-medium bg-white">
+            </div>
+
+            <div id="projects-page-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+        </main>
+
+        <!-- MENU 3: SEMUA DOKUMEN GLOBAL -->
         <main id="section-documents" class="hidden flex-1 p-4 md:p-6 max-w-full mx-auto w-full">
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
                 <div>
                     <h2 class="text-xl font-bold text-gray-800">📂 Pusat Semua Dokumen (Group by Proyek & Customer)</h2>
-                    <p class="text-xs text-gray-500">Daftar memanjang ke samping, mendukung dokumen umum perusahaan maupun dokumen per proyek.</p>
+                    <p class="text-xs text-gray-500">Daftar memanjang ke samping dengan informasi ukuran file, mendukung dokumen umum perusahaan maupun per proyek.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button onclick="openWordEditor()" class="bg-indigo-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-indigo-700 shadow-sm text-xs">📝 Buat di Word Studio</button>
@@ -90,7 +113,7 @@
             <div id="global-document-list" class="space-y-4"></div>
         </main>
 
-        <!-- MENU 3: SEMUA FOTO GLOBAL -->
+        <!-- MENU 4: SEMUA FOTO GLOBAL -->
         <main id="section-photos" class="hidden flex-1 p-4 md:p-6 max-w-full mx-auto w-full">
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
                 <div>
@@ -119,7 +142,15 @@
             </div>
         </header>
 
-        <main class="flex-1 p-4 mx-auto w-full max-w-screen-2xl flex flex-col md:flex-row gap-4 h-auto md:h-[calc(100vh-64px)]">
+        <!-- BAR CUSTOMER YANG TERLIBAT DI PROYEK (MUNCUL SAAT FOKUS KE 1 PROYEK) -->
+        <div id="detail-involved-bar" class="hidden bg-white border-b border-blue-100 px-4 py-2.5 shadow-sm">
+            <div class="max-w-screen-2xl mx-auto flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold text-gray-600 shrink-0">👥 Customer Terlibat di Proyek Ini:</span>
+                <div id="detail-involved-list" class="flex flex-wrap gap-1.5"></div>
+            </div>
+        </div>
+
+        <main class="flex-1 p-4 mx-auto w-full max-w-screen-2xl flex flex-col md:flex-row gap-4 h-auto md:h-[calc(100vh-105px)]">
             <!-- KIRI: Riwayat Meeting -->
             <div class="w-full md:w-4/12 flex flex-col bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden h-[500px] md:h-full">
                 <div class="p-3 border-b bg-gray-50 flex justify-between items-center shadow-sm z-10">
@@ -177,7 +208,6 @@
                     <input type="file" id="photo-files" accept="image/*" multiple class="w-full border p-1.5 rounded bg-white text-xs">
                 </div>
 
-                <!-- PROGRESS BAR & STATUS UPLOAD FOTO LANGSUNG -->
                 <div id="photo-progress-box" class="hidden space-y-1.5 pt-1">
                     <div class="flex justify-between text-[11px] font-bold text-blue-800">
                         <span id="photo-progress-text">Menyiapkan upload...</span>
@@ -262,7 +292,7 @@
 
     <!-- MODAL FORM TAMBAH / EDIT CUSTOMER -->
     <div id="add-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 overflow-y-auto">
-        <div class="bg-white rounded-xl shadow-lg w-full max-w-3xl p-5 my-8">
+        <div class="bg-white rounded-xl shadow-lg w-full max-w-4xl p-5 my-8">
             <h3 class="text-lg font-bold mb-3 border-b pb-2" id="customer-modal-title">Data Pelanggan</h3>
             <div class="space-y-3 max-h-[75vh] overflow-y-auto pr-2">
                 <input type="hidden" id="input-customer-id">
@@ -293,7 +323,7 @@
 
                 <div class="bg-blue-50 p-3 rounded-xl border border-blue-200">
                     <div class="flex justify-between items-center mb-2">
-                        <label class="text-xs font-bold text-blue-900">📋 Daftar Proyek (Beneficiary, Funder, Main Con & Mediator per Proyek)</label>
+                        <label class="text-xs font-bold text-blue-900">📋 Daftar Proyek (Beneficiary, Applicant, Funder, Investor, Main Con & Mediator)</label>
                         <button type="button" onclick="addProjectRow()" class="bg-blue-600 text-white text-xs px-2.5 py-1 rounded font-bold hover:bg-blue-700">+ Tambah Proyek</button>
                     </div>
                     <div id="multi-project-container" class="space-y-3"></div>
@@ -330,24 +360,61 @@
         </div>
     </div>
 
-    <!-- MODAL FORM PROGRESS / RIWAYAT MEETING (DENGAN MULTI FOTO OPSIONAL) -->
+    <!-- MODAL FORM PROGRESS / RIWAYAT MEETING (BISA TAMBAH PROYEK & PILIH PIHAK HADIR/TERLIBAT) -->
     <div id="meeting-detail-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50 overflow-y-auto">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[95vh] flex flex-col overflow-hidden border-t-8 border-blue-500">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[95vh] flex flex-col overflow-hidden border-t-8 border-blue-500">
             <div class="p-4 border-b flex justify-between items-center bg-gray-50">
-                <h3 class="text-base font-bold text-gray-800" id="modal-progress-title">Perbarui Progress</h3>
+                <h3 class="text-base font-bold text-gray-800" id="modal-progress-title">Tambah Riwayat Meeting</h3>
                 <button onclick="toggleModal(false, 'meeting-detail-modal')" class="text-gray-500 hover:text-red-500 font-bold text-2xl">&times;</button>
             </div>
             <div class="p-5 overflow-y-auto flex-1 space-y-3">
                 <input type="hidden" id="edit-id">
                 <input type="hidden" id="edit-foto-lama">
-                <div id="edit-projek-Select-wrapper" class="hidden">
-                    <label class="block text-xs font-bold text-gray-600 mb-1">Pilih Proyek Tujuan</label>
-                    <select id="edit-projek-dropdown" class="w-full border p-2 rounded bg-white font-bold text-sm"></select>
-                </div>
                 <input type="hidden" id="edit-projek">
+
+                <!-- PILIH PROYEK ATAU TAMBAH PROYEK BARU -->
+                <div id="edit-projek-Select-wrapper">
+                    <label class="block text-xs font-bold text-gray-600 mb-1">Proyek Terkait</label>
+                    <select id="edit-projek-dropdown" onchange="onMeetingProjectSelectChange()" class="w-full border p-2 rounded bg-white font-bold text-xs"></select>
+                </div>
+
+                <!-- FORM PROYEK BARU (MUNCUL JIKA PILIH "+ BUAT PROYEK BARU") -->
+                <div id="meeting-new-project-box" class="hidden bg-emerald-50 p-3 rounded-xl border border-emerald-200 space-y-2">
+                    <p class="text-xs font-bold text-emerald-900">✨ Buat Proyek Baru Langsung dari Meeting</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-emerald-800 mb-0.5">Customer Pemilik / Utama</label>
+                            <select id="meet-new-proj-owner" class="w-full border p-1.5 rounded bg-white text-xs font-bold"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-emerald-800 mb-0.5">Nama Proyek Baru</label>
+                            <input type="text" id="meet-new-proj-name" placeholder="Cth: Proyek Jalan Tol X" class="w-full border p-1.5 rounded bg-white text-xs font-bold">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" id="meet-new-proj-nilai" placeholder="Nilai Proyek (Opsional)" class="w-full border p-1.5 rounded bg-white text-xs">
+                        <input type="text" id="meet-new-proj-status" value="On Progress" placeholder="Status" class="w-full border p-1.5 rounded bg-white text-xs">
+                    </div>
+                </div>
+
+                <!-- PIHAK / CUSTOMER YANG TERLIBAT & HADIR (OTOMATIS MUNCUL DI HALAMAN CUSTOMER) -->
+                <div id="meeting-roles-box" class="bg-indigo-50/70 p-3 rounded-xl border border-indigo-200 space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-bold text-indigo-900">👥 Pihak Terlibat & Peserta Hadir (Otomatis Muncul di Halaman Customer)</label>
+                        <span class="text-[10px] text-indigo-700">Centang ☑ jika hadir di meeting ini</span>
+                    </div>
+                    <div id="meeting-roles-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+                </div>
+
                 <div class="grid grid-cols-2 gap-3">
-                    <input type="date" id="edit-tanggal" class="w-full border p-2 rounded text-xs bg-gray-50">
-                    <input type="time" id="edit-jam" class="w-full border p-2 rounded text-xs bg-gray-50">
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 mb-0.5">Tanggal Meeting</label>
+                        <input type="date" id="edit-tanggal" class="w-full border p-2 rounded text-xs bg-gray-50">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 mb-0.5">Jam</label>
+                        <input type="time" id="edit-jam" class="w-full border p-2 rounded text-xs bg-gray-50">
+                    </div>
                 </div>
                 <input type="text" id="edit-judul" placeholder="Judul / Agenda Meeting" class="w-full border p-2 rounded text-sm font-bold text-blue-700">
                 <textarea id="edit-mom" placeholder="Ketik hasil meeting / MoM..." class="w-full border p-2.5 rounded text-xs h-24"></textarea>
@@ -368,13 +435,14 @@
                 </div>
                 <div id="meet-status-msg" class="hidden text-xs p-2.5 rounded-lg font-medium"></div>
             </div>
-            <div class="p-4 border-t bg-gray-50 flex justify-end">
-                <button onclick="updateMeetingData(event)" class="px-5 py-2 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 shadow-md text-xs">Simpan Progress</button>
+            <div class="p-4 border-t bg-gray-50 flex justify-end gap-2">
+                <button onclick="toggleModal(false, 'meeting-detail-modal')" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-bold text-xs">Batal</button>
+                <button onclick="updateMeetingData(event)" class="px-5 py-2 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 shadow-md text-xs">Simpan Meeting & Proyek</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL FORM UPLOAD FILE DOKUMEN (DENGAN PROGRESS BAR & STATUS) -->
+    <!-- MODAL FORM UPLOAD FILE DOKUMEN (DENGAN PROGRESS BAR & UKURAN FILE) -->
     <div id="document-detail-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50 overflow-y-auto">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col overflow-hidden border-t-8 border-purple-500">
             <div class="p-4 border-b flex justify-between items-center bg-gray-50">
@@ -383,6 +451,7 @@
             </div>
             <div class="p-5 space-y-3">
                 <input type="hidden" id="doc-id">
+                <input type="hidden" id="doc-size-lama">
                 <div id="doc-project-wrapper">
                     <label class="block text-xs font-bold text-gray-600 mb-1">Simpan ke Perusahaan / Proyek (Opsional)</label>
                     <select id="doc-project-select" class="w-full border p-2 rounded bg-white font-bold text-xs"></select>
@@ -445,8 +514,19 @@
         let currentImageIndex = 0;
         let isGlobalDocUpload = false;
         let isGlobalPhotoUpload = false;
+        let isGlobalMeetingModal = false;
         let currentPdfUrl = "";
         let useGoogleViewerEngine = false;
+        const docSizeCache = {};
+
+        const ROLE_DEFS = [
+            { key: 'beneficiary', label: 'Beneficiary' },
+            { key: 'applicant', label: 'Applicant' },
+            { key: 'funder', label: 'Funder' },
+            { key: 'investor', label: 'Investor' },
+            { key: 'maincon', label: 'Main Con' },
+            { key: 'mediator', label: 'Mediator' }
+        ];
 
         window.onload = function() {
             tinymce.init({
@@ -491,16 +571,21 @@
             return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         }
 
-        // ==========================================
-        // HELPER MULTI-FOTO (DIPISAHKAN '||')
-        // ==========================================
+        function formatFileSize(bytes) {
+            if (!bytes || isNaN(bytes) || bytes <= 0) return '';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
         function parsePhotoUrls(fotoUrlStr) {
             if (!fotoUrlStr || !fotoUrlStr.trim()) return [];
             return fotoUrlStr.split('||').map(u => u.trim()).filter(Boolean);
         }
 
         // ==========================================
-        // HELPER LEGACY ROLES & PARSE PROYEK
+        // PARSE PROYEK (6 PERAN: BENEFICIARY, APPLICANT, FUNDER, INVESTOR, MAIN CON, MEDIATOR)
+        // Format: status::nilai::beneficiary::funder::maincon::mediator::applicant::investor
         // ==========================================
         function parseLegacyRoles(rawStr) {
             if (!rawStr) return { mediator: '', beneficiary: '', funder: '' };
@@ -531,9 +616,121 @@
                     beneficiary: isLegacyFormat ? legacy.beneficiary : (parts[2] || ''),
                     funder: isLegacyFormat ? legacy.funder : (parts[3] || ''),
                     maincon: isLegacyFormat ? '' : (parts[4] || ''),
-                    mediator: isLegacyFormat ? legacy.mediator : (parts[5] || '')
+                    mediator: isLegacyFormat ? legacy.mediator : (parts[5] || ''),
+                    applicant: isLegacyFormat ? '' : (parts[6] || ''),
+                    investor: isLegacyFormat ? '' : (parts[7] || '')
                 };
             });
+        }
+
+        function encodeProjectStatus(p) {
+            const clean = (v) => String(v || '').trim().replace(/::/g, ':').replace(/\|\|/g, '/');
+            return [
+                clean(p.status || 'On Progress'),
+                clean(p.nilai),
+                clean(p.beneficiary),
+                clean(p.funder),
+                clean(p.maincon),
+                clean(p.mediator),
+                clean(p.applicant),
+                clean(p.investor)
+            ].join('::');
+        }
+
+        // ==========================================
+        // RELASI OTOMATIS CUSTOMER <-> PROYEK
+        // ==========================================
+        function matchesCustomer(roleVal, cust) {
+            if (!roleVal || !cust || !cust.perusahaan) return false;
+            const rv = roleVal.trim().toLowerCase();
+            const pt = cust.perusahaan.trim().toLowerCase();
+            return rv === pt || rv.startsWith(pt + ' (');
+        }
+
+        function findCustomerByRoleVal(roleVal) {
+            if (!roleVal) return null;
+            return globalCustomers.find(c => matchesCustomer(roleVal, c)) || null;
+        }
+
+        function getAllProjectRecords() {
+            const list = [];
+            globalCustomers.forEach(c => {
+                parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh).forEach(p => {
+                    list.push({
+                        ...p,
+                        ownerId: c.id,
+                        ownerName: c.perusahaan || 'Perusahaan'
+                    });
+                });
+            });
+            return list;
+        }
+
+        // Ambil semua proyek milik customer ini + proyek customer lain di mana customer ini terlibat
+        function getProjectsForCustomer(cust) {
+            const ownProjs = parseProjects(cust.nama_projek, cust.status_projek, cust.dibawa_oleh).map(p => ({
+                ...p,
+                ownerId: cust.id,
+                ownerName: cust.perusahaan || '-',
+                isOwner: true,
+                rolesInProject: ['Pemilik']
+            }));
+
+            const seenLower = new Set(ownProjs.map(p => p.name.toLowerCase()));
+            const relatedProjs = [];
+
+            globalCustomers.forEach(other => {
+                if (String(other.id) === String(cust.id)) return;
+                parseProjects(other.nama_projek, other.status_projek, other.dibawa_oleh).forEach(p => {
+                    const matchedRoles = [];
+                    ROLE_DEFS.forEach(rd => {
+                        if (matchesCustomer(p[rd.key], cust)) matchedRoles.push(rd.label);
+                    });
+                    if (matchedRoles.length > 0 && !seenLower.has(p.name.toLowerCase())) {
+                        seenLower.add(p.name.toLowerCase());
+                        relatedProjs.push({
+                            ...p,
+                            ownerId: other.id,
+                            ownerName: other.perusahaan || '-',
+                            isOwner: false,
+                            rolesInProject: matchedRoles
+                        });
+                    }
+                });
+            });
+
+            return [...ownProjs, ...relatedProjs];
+        }
+
+        // Ambil daftar seluruh customer/pihak yang terlibat pada 1 proyek tertentu
+        function getInvolvedPartiesForProject(projRecord) {
+            if (!projRecord) return [];
+            const parties = [];
+            const ownerCust = globalCustomers.find(c => String(c.id) === String(projRecord.ownerId));
+            if (ownerCust) {
+                parties.push({ role: 'Pemilik', label: ownerCust.perusahaan, customerId: ownerCust.id, badgeClass: 'bg-blue-100 text-blue-800 border-blue-200' });
+            }
+            const roleColors = {
+                beneficiary: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                applicant: 'bg-cyan-50 text-cyan-800 border-cyan-200',
+                funder: 'bg-amber-50 text-amber-800 border-amber-200',
+                investor: 'bg-purple-50 text-purple-800 border-purple-200',
+                maincon: 'bg-orange-50 text-orange-800 border-orange-200',
+                mediator: 'bg-pink-50 text-pink-800 border-pink-200'
+            };
+            ROLE_DEFS.forEach(rd => {
+                const val = projRecord[rd.key];
+                if (val && val.trim()) {
+                    const matched = findCustomerByRoleVal(val);
+                    parties.push({
+                        role: rd.label,
+                        label: matched ? matched.perusahaan : val,
+                        customerId: matched ? matched.id : null,
+                        badgeClass: roleColors[rd.key] || 'bg-gray-100 text-gray-800 border-gray-200'
+                    });
+                }
+            });
+            return parties;
         }
 
         // ==========================================
@@ -559,23 +756,20 @@
         function showUploadStatus(prefix, message, isError = false) {
             const msgEl = document.getElementById(`${prefix}-status-msg`);
             msgEl.classList.remove('hidden', 'bg-red-50', 'text-red-700', 'border-red-200', 'bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
-            if (isError) {
-                msgEl.classList.add('bg-red-50', 'text-red-700', 'border', 'border-red-200');
-            } else {
-                msgEl.classList.add('bg-emerald-50', 'text-emerald-700', 'border', 'border-emerald-200');
-            }
+            if (isError) msgEl.classList.add('bg-red-50', 'text-red-700', 'border', 'border-red-200');
+            else msgEl.classList.add('bg-emerald-50', 'text-emerald-700', 'border', 'border-emerald-200');
             msgEl.innerText = message;
         }
 
         // ==========================================
-        // DIRECT UPLOAD KE SUPABASE VIA XHR (BYPASS VERCEL + PROGRESS %)
+        // DIRECT UPLOAD KE SUPABASE VIA XHR
         // ==========================================
         function uploadDirectToSupabase(file, filePrefix, uiPrefix, labelPrefix = "") {
             return new Promise(async (resolve, reject) => {
                 try {
                     const fileSizeMB = file.size / (1024 * 1024);
                     if (fileSizeMB > 50) {
-                        reject(new Error(`⚠️ File "${file.name}" terlalu besar (${fileSizeMB.toFixed(1)} MB). Batas maksimal Supabase Storage Free Tier adalah 50 MB.`));
+                        reject(new Error(`⚠️ File "${file.name}" terlalu besar (${fileSizeMB.toFixed(1)} MB). Batas maksimal 50 MB.`));
                         return;
                     }
 
@@ -612,7 +806,7 @@
                             updateUploadProgress(uiPrefix, 100, `${labelPrefix}Selesai!`);
                             resolve(ticketData.public_url);
                         } else if (xhr.status === 413) {
-                            reject(new Error("Ditolak Supabase (413): Ukuran file melebihi batas limit bucket 'documents' di dashboard Supabase Anda."));
+                            reject(new Error("Ditolak Supabase (413): Ukuran file melebihi batas limit bucket 'documents'."));
                         } else {
                             reject(new Error(`Gagal upload ke Supabase (Status ${xhr.status}).`));
                         }
@@ -630,20 +824,55 @@
         }
 
         // ==========================================
-        // HELPER KATEGORI DOKUMEN & DAFTAR PROYEK
+        // HELPER KATEGORI DOKUMEN + SIZE FILE
+        // Format: [Nama Proyek] Kategori ||SIZE:2.4 MB
         // ==========================================
         function extractDocProjectAndCategory(kategoriStr) {
-            const raw = kategoriStr || 'Dokumen';
+            let raw = kategoriStr || 'Dokumen';
+            let size = '';
+            if (raw.includes('||SIZE:')) {
+                const splitParts = raw.split('||SIZE:');
+                raw = splitParts[0].trim();
+                size = (splitParts[1] || '').trim();
+            }
             const match = raw.match(/^\[(.*?)\]\s*(.*)$/);
             if (match) {
                 const pTag = match[1].trim();
                 const cat = match[2].trim() || 'Dokumen';
                 if (!pTag || pTag.toLowerCase() === 'umum' || pTag.toLowerCase() === 'dokumen perusahaan (umum)') {
-                    return { project: 'Dokumen Umum Perusahaan (Tanpa Proyek)', isGeneral: true, category: cat };
+                    return { project: 'Dokumen Umum Perusahaan (Tanpa Proyek)', isGeneral: true, category: cat, size };
                 }
-                return { project: pTag, isGeneral: false, category: cat };
+                return { project: pTag, isGeneral: false, category: cat, size };
             }
-            return { project: 'Dokumen Umum Perusahaan (Tanpa Proyek)', isGeneral: true, category: raw };
+            return { project: 'Dokumen Umum Perusahaan (Tanpa Proyek)', isGeneral: true, category: raw, size };
+        }
+
+        // Ambil ukuran file otomatis via HEAD untuk dokumen lama di Supabase Storage
+        async function hydrateMissingDocSizes(docsList) {
+            for (const d of docsList) {
+                const parsed = extractDocProjectAndCategory(d.kategori_file);
+                if (parsed.size || !d.file_url || !d.file_url.includes('/storage/v1/object/public/')) continue;
+                const badgeEl = document.getElementById(`doc-size-badge-${d.id}`);
+                if (!badgeEl) continue;
+
+                if (docSizeCache[d.file_url]) {
+                    badgeEl.innerText = `💾 ${docSizeCache[d.file_url]}`;
+                    badgeEl.classList.remove('hidden');
+                    continue;
+                }
+                try {
+                    const res = await fetch(d.file_url, { method: 'HEAD' });
+                    const len = res.headers.get('content-length');
+                    if (len) {
+                        const fmt = formatFileSize(parseInt(len, 10));
+                        if (fmt) {
+                            docSizeCache[d.file_url] = fmt;
+                            badgeEl.innerText = `💾 ${fmt}`;
+                            badgeEl.classList.remove('hidden');
+                        }
+                    }
+                } catch (e) {}
+            }
         }
 
         function getAllProjectsList() {
@@ -674,10 +903,10 @@
                 const isGenSel = (normSelected === 'Umum' && (!filterCustId || String(c.id) === String(filterCustId))) ? 'selected' : '';
                 html += `<option value="${c.id}||Umum" ${isGenSel}>🏢 ${c.perusahaan} — Dokumen Umum Perusahaan (Tanpa Proyek)</option>`;
                 
-                const projs = parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh);
+                const projs = getProjectsForCustomer(c);
                 projs.forEach(p => {
                     const isProjSel = (normSelected === p.name && (!filterCustId || String(c.id) === String(filterCustId))) ? 'selected' : '';
-                    html += `<option value="${c.id}||${escapeAttr(p.name)}" ${isProjSel}>📁 Proyek: ${p.name} (${c.perusahaan})</option>`;
+                    html += `<option value="${p.ownerId}||${escapeAttr(p.name)}" ${isProjSel}>📁 Proyek: ${p.name} (${p.ownerName})</option>`;
                 });
                 html += `</optgroup>`;
             });
@@ -685,7 +914,7 @@
         }
 
         // ==========================================
-        // UPLOAD FOTO LANGSUNG (TANPA TAMBAH PROGRESS / MEETING)
+        // UPLOAD FOTO LANGSUNG (TANPA TAMBAH PROGRESS)
         // ==========================================
         function openPhotoUploadModal(isGlobal = false) {
             if (globalCustomers.length === 0) { alert("Tambahkan data Customer terlebih dahulu."); return; }
@@ -717,7 +946,7 @@
                 wrapper.classList.remove('hidden');
                 hiddenProj.value = "";
                 const c = globalCustomers.find(item => String(item.id) === String(currentCustomerId));
-                const projs = c ? parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh) : [];
+                const projs = c ? getProjectsForCustomer(c) : [];
                 let opts = `<option value="${escapeAttr(currentCompanyName)} (Umum)">🏢 ${currentCompanyName} (Umum)</option>`;
                 projs.forEach(p => { opts += `<option value="${escapeAttr(p.name)}">📁 Proyek: ${p.name}</option>`; });
                 dropdown.innerHTML = opts;
@@ -833,10 +1062,10 @@
         }
 
         // ==========================================
-        // NAVIGASI 3 MENU UTAMA
+        // NAVIGASI 4 MENU UTAMA
         // ==========================================
         function switchMainMenu(menu) {
-            ['customers', 'documents', 'photos'].forEach(m => {
+            ['customers', 'projects', 'documents', 'photos'].forEach(m => {
                 document.getElementById(`section-${m}`).classList.toggle('hidden', m !== menu);
                 const btn = document.getElementById(`nav-${m}`);
                 btn.className = m === menu 
@@ -844,65 +1073,69 @@
                     : "px-3 py-1 rounded-lg text-xs font-bold text-blue-100 hover:bg-blue-600 transition-all";
             });
             if (menu === 'customers') fetchCustomers();
+            if (menu === 'projects') renderProjectsPage();
             if (menu === 'documents') fetchGlobalDocuments();
             if (menu === 'photos') fetchGlobalPhotos();
         }
 
         // ==========================================
-        // MENU 1: CUSTOMER & PROYEK
+        // MENU 1: CUSTOMER & PROYEK (MUNCULKAN PROYEK TERKAIT OTOMATIS)
         // ==========================================
         function filterCustomers() {
             const query = document.getElementById('search-input').value.toLowerCase();
-            const filtered = globalCustomers.filter(c => 
-                (c.perusahaan && c.perusahaan.toLowerCase().includes(query)) ||
-                (c.nama_customer && c.nama_customer.toLowerCase().includes(query)) ||
-                (c.nama_projek && c.nama_projek.toLowerCase().includes(query)) ||
-                (c.status_projek && c.status_projek.toLowerCase().includes(query)) ||
-                (c.dibawa_oleh && c.dibawa_oleh.toLowerCase().includes(query))
-            );
+            const filtered = globalCustomers.filter(c => {
+                const projs = getProjectsForCustomer(c);
+                const projText = projs.map(p => `${p.name} ${p.status} ${p.nilai} ${p.beneficiary} ${p.applicant} ${p.funder} ${p.investor} ${p.maincon} ${p.mediator}`).join(' ').toLowerCase();
+                return (c.perusahaan && c.perusahaan.toLowerCase().includes(query)) ||
+                       (c.nama_customer && c.nama_customer.toLowerCase().includes(query)) ||
+                       projText.includes(query);
+            });
             renderTable(filtered);
         }
 
         async function fetchCustomers() {
             const tbody = document.getElementById('customer-table-body');
-            tbody.innerHTML = '<tr><td colspan="8" class="p-3 text-center text-xs">Memuat...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="10" class="p-3 text-center text-xs">Memuat...</td></tr>';
             try {
                 const res = await fetch('/api/index.py');
                 globalCustomers = await res.json();
                 renderTable(globalCustomers);
-            } catch (err) { tbody.innerHTML = '<tr><td colspan="8" class="text-red-500 text-center p-3 text-xs">Error Jaringan</td></tr>'; }
+                if (!document.getElementById('section-projects').classList.contains('hidden')) {
+                    renderProjectsPage();
+                }
+            } catch (err) { tbody.innerHTML = '<tr><td colspan="10" class="text-red-500 text-center p-3 text-xs">Error Jaringan</td></tr>'; }
         }
 
         function renderTable(dataArray) {
             const tbody = document.getElementById('customer-table-body');
             if (dataArray.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" class="p-3 text-center text-gray-500 text-xs">Tidak ada data ditemukan.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="10" class="p-3 text-center text-gray-500 text-xs">Tidak ada data ditemukan.</td></tr>';
                 return;
             }
 
             let html = '';
             dataArray.forEach((c) => {
                 const realIdx = globalCustomers.findIndex(item => item.id === c.id);
-                const projects = parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh);
+                const projects = getProjectsForCustomer(c);
                 const safePT = (c.perusahaan || '').replace(/'/g, "\\'");
 
                 const companyCell = (rowspan) => `
-                    <td rowspan="${rowspan}" class="px-2.5 py-2 align-top max-w-[180px] border-r border-gray-100 bg-white">
+                    <td rowspan="${rowspan}" class="px-2 py-2 align-top max-w-[160px] border-r border-gray-100 bg-white">
                         <button onclick="openDetailView('${c.id}', '__ALL__')" class="font-bold text-xs text-blue-600 hover:text-blue-800 hover:underline text-left leading-tight" title="Klik untuk melihat semua dokumen & proyek ${escapeAttr(c.perusahaan)}">🏢 ${c.perusahaan || '-'}</button>
                         <span class="text-[10px] text-gray-500 block leading-tight mt-0.5 line-clamp-1" title="${escapeAttr(c.alamat)}">${c.alamat || '-'}</span>
                     </td>`;
 
                 const contactCell = (rowspan) => `
-                    <td rowspan="${rowspan}" class="px-2.5 py-2 align-top leading-tight whitespace-nowrap border-r border-gray-100 bg-white">
-                        <span class="font-bold text-gray-800 text-xs">${c.nama_customer || '-'}</span>
+                    <td rowspan="${rowspan}" class="px-2 py-2 align-top leading-tight whitespace-nowrap border-r border-gray-100 bg-white">
+                        <span class="font-bold text-gray-800 text-[11px]">${c.nama_customer || '-'}</span>
                         ${c.posisi ? `<span class="text-[10px] text-gray-500"> (${c.posisi})</span>` : ''}
                         <br>
-                        <span class="text-[11px] font-medium text-gray-600 inline-block mt-0.5">📞 ${c.no_telepon || '-'}</span>
+                        <span class="text-[10px] font-medium text-gray-600 inline-block mt-0.5">📞 ${c.no_telepon || '-'}</span>
                     </td>`;
 
                 const actionCell = (rowspan) => `
-                    <td rowspan="${rowspan}" class="px-2.5 py-2 align-top text-center whitespace-nowrap border-l border-gray-100 bg-white">
-                        <button onclick="openDocModal(true, '${c.id}', 'Umum')" class="text-purple-600 hover:text-purple-800 text-[10px] font-bold bg-purple-50 px-1.5 py-0.5 rounded mr-0.5 border border-purple-200" title="Upload Dokumen ke ${escapeAttr(c.perusahaan)}">📄 Upload</button>
+                    <td rowspan="${rowspan}" class="px-2 py-2 align-top text-center whitespace-nowrap border-l border-gray-100 bg-white">
+                        <button onclick="openDocModal(true, '${c.id}', 'Umum')" class="text-purple-600 hover:text-purple-800 text-[10px] font-bold bg-purple-50 px-1.5 py-0.5 rounded mr-0.5 border border-purple-200" title="Upload Dokumen ke ${escapeAttr(c.perusahaan)}">📄</button>
                         <button onclick="openEditCustomer(${realIdx})" class="text-blue-600 hover:text-blue-800 text-[10px] font-bold bg-blue-50 px-1.5 py-0.5 rounded mr-0.5 border border-blue-100">Edit</button>
                         <button onclick="deleteCustomer('${c.id}', '${safePT}')" class="text-red-600 hover:text-red-800 text-[10px] font-bold bg-red-50 px-1.5 py-0.5 rounded border border-red-100">Hapus</button>
                     </td>`;
@@ -913,32 +1146,41 @@
                     <tr class="hover:bg-blue-50/50 border-b border-gray-200 transition-colors">
                         ${companyCell(1)}
                         ${contactCell(1)}
-                        <td class="px-2.5 py-2 align-top text-gray-400 text-[11px] italic">Belum ada proyek</td>
-                        <td class="px-2.5 py-2 align-top text-[11px] text-gray-700">${legacy.beneficiary || '-'}</td>
-                        <td class="px-2.5 py-2 align-top text-[11px] text-gray-700">${legacy.funder || '-'}</td>
-                        <td class="px-2.5 py-2 align-top text-[11px] text-gray-700">-</td>
-                        <td class="px-2.5 py-2 align-top text-[11px] text-gray-700">${legacy.mediator || '-'}</td>
+                        <td class="px-2 py-2 align-top text-gray-400 text-[11px] italic">Belum ada proyek</td>
+                        <td class="px-2 py-2 align-top text-[10px] text-gray-700">${legacy.beneficiary || '-'}</td>
+                        <td class="px-2 py-2 align-top text-[10px] text-gray-700">-</td>
+                        <td class="px-2 py-2 align-top text-[10px] text-gray-700">${legacy.funder || '-'}</td>
+                        <td class="px-2 py-2 align-top text-[10px] text-gray-700">-</td>
+                        <td class="px-2 py-2 align-top text-[10px] text-gray-700">-</td>
+                        <td class="px-2 py-2 align-top text-[10px] text-gray-700">${legacy.mediator || '-'}</td>
                         ${actionCell(1)}
                     </tr>`;
                 } else {
                     projects.forEach((p, pIdx) => {
                         const isLast = pIdx === projects.length - 1;
                         const rowBorder = isLast ? 'border-b border-gray-200' : 'border-b border-dashed border-gray-100';
+                        const linkedBadge = !p.isOwner
+                            ? `<span class="text-[9px] bg-amber-50 text-amber-800 border border-amber-200 rounded px-1 py-0.2 font-bold" title="Proyek milik ${escapeAttr(p.ownerName)}">🔗 sbg ${p.rolesInProject.join(', ')}</span>`
+                            : '';
+
                         html += `
                         <tr class="hover:bg-blue-50/50 ${rowBorder} transition-colors">
                             ${pIdx === 0 ? companyCell(projects.length) : ''}
                             ${pIdx === 0 ? contactCell(projects.length) : ''}
-                            <td class="px-2.5 py-2 align-top">
+                            <td class="px-2 py-2 align-top">
                                 <div class="flex flex-wrap items-center gap-1 leading-tight">
-                                    <button onclick="openDetailView('${c.id}', '${p.name.replace(/'/g, "\\'")}')" class="font-bold text-gray-800 hover:text-blue-600 hover:underline text-left text-xs" title="Klik untuk melihat khusus proyek ${escapeAttr(p.name)}">📁 ${p.name}</button>
-                                    ${p.nilai ? `<span class="text-[10px] bg-emerald-50 text-emerald-700 font-bold rounded px-1.5 py-0.2 border border-emerald-200">${p.nilai}</span>` : ''}
-                                    <span class="text-[10px] bg-blue-50 text-blue-700 rounded px-1.5 py-0.2">${p.status}</span>
+                                    <button onclick="openDetailView('${p.ownerId}', '${p.name.replace(/'/g, "\\'")}')" class="font-bold text-gray-800 hover:text-blue-600 hover:underline text-left text-xs" title="Klik untuk detail proyek ${escapeAttr(p.name)}">📁 ${p.name}</button>
+                                    ${p.nilai ? `<span class="text-[10px] bg-emerald-50 text-emerald-700 font-bold rounded px-1 py-0.2 border border-emerald-200">${p.nilai}</span>` : ''}
+                                    <span class="text-[10px] bg-blue-50 text-blue-700 rounded px-1 py-0.2">${p.status}</span>
+                                    ${linkedBadge}
                                 </div>
                             </td>
-                            <td class="px-2.5 py-2 align-top text-[11px] font-medium text-gray-700">${p.beneficiary || '-'}</td>
-                            <td class="px-2.5 py-2 align-top text-[11px] font-medium text-gray-700">${p.funder || '-'}</td>
-                            <td class="px-2.5 py-2 align-top text-[11px] font-medium text-gray-700">${p.maincon || '-'}</td>
-                            <td class="px-2.5 py-2 align-top text-[11px] font-medium text-gray-700">${p.mediator || '-'}</td>
+                            <td class="px-2 py-2 align-top text-[10px] font-medium text-gray-700">${p.beneficiary || '-'}</td>
+                            <td class="px-2 py-2 align-top text-[10px] font-medium text-gray-700">${p.applicant || '-'}</td>
+                            <td class="px-2 py-2 align-top text-[10px] font-medium text-gray-700">${p.funder || '-'}</td>
+                            <td class="px-2 py-2 align-top text-[10px] font-medium text-gray-700">${p.investor || '-'}</td>
+                            <td class="px-2 py-2 align-top text-[10px] font-medium text-gray-700">${p.maincon || '-'}</td>
+                            <td class="px-2 py-2 align-top text-[10px] font-medium text-gray-700">${p.mediator || '-'}</td>
                             ${pIdx === 0 ? actionCell(projects.length) : ''}
                         </tr>`;
                     });
@@ -948,7 +1190,70 @@
         }
 
         // ==========================================
-        // RENDER BARIS DOKUMEN MEMANJANG
+        // MENU 2: HALAMAN PROYEK (LIST CUSTOMER TERLIBAT DI TIAP PROYEK)
+        // ==========================================
+        function filterProjectsPage() {
+            renderProjectsPage();
+        }
+
+        async function renderProjectsPage() {
+            const container = document.getElementById('projects-page-list');
+            if (globalCustomers.length === 0) {
+                container.innerHTML = '<p class="text-xs text-gray-500">Memuat proyek...</p>';
+                try {
+                    const res = await fetch('/api/index.py');
+                    globalCustomers = await res.json();
+                } catch (e) {
+                    container.innerHTML = '<p class="text-xs text-red-500">Gagal memuat data.</p>';
+                    return;
+                }
+            }
+
+            const q = (document.getElementById('search-proj-input').value || '').toLowerCase();
+            const allProjs = getAllProjectRecords().filter(p => {
+                if (!q) return true;
+                const combined = `${p.name} ${p.ownerName} ${p.status} ${p.nilai} ${p.beneficiary} ${p.applicant} ${p.funder} ${p.investor} ${p.maincon} ${p.mediator}`.toLowerCase();
+                return combined.includes(q);
+            });
+
+            if (allProjs.length === 0) {
+                container.innerHTML = '<div class="col-span-full text-center p-8 bg-white rounded-xl border border-dashed text-gray-500 text-xs">Belum ada proyek yang cocok. Klik "+ Tambah Meeting / Proyek Baru" untuk mulai.</div>';
+                return;
+            }
+
+            container.innerHTML = allProjs.map(p => {
+                const parties = getInvolvedPartiesForProject(p);
+                const safeProjName = p.name.replace(/'/g, "\\'");
+                return `
+                <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 flex flex-col justify-between gap-3 hover:border-blue-300 transition-all">
+                    <div>
+                        <div class="flex justify-between items-start gap-2 mb-2">
+                            <div>
+                                <button onclick="openDetailView('${p.ownerId}', '${safeProjName}')" class="text-base font-bold text-blue-700 hover:underline text-left">📁 ${p.name}</button>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                    ${p.nilai ? `<span class="text-[11px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded border border-emerald-200">${p.nilai}</span>` : ''}
+                                    <span class="text-[11px] bg-blue-50 text-blue-700 font-bold px-2 py-0.5 rounded">${p.status}</span>
+                                </div>
+                            </div>
+                            <button onclick="openDetailView('${p.ownerId}', '${safeProjName}')" class="bg-blue-600 text-white px-3 py-1 rounded-lg text-[11px] font-bold hover:bg-blue-700 shrink-0">Buka Detail &rarr;</button>
+                        </div>
+
+                        <div class="border-t border-gray-100 pt-2.5 mt-2">
+                            <p class="text-[11px] font-bold text-gray-500 mb-2">👥 Customer / Pihak Terlibat (${parties.length}):</p>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${parties.map(pt => pt.customerId
+                                    ? `<button onclick="openDetailView('${pt.customerId}', '__ALL__')" class="text-[11px] px-2 py-1 rounded-lg border font-medium hover:opacity-80 transition-all ${pt.badgeClass}" title="Klik untuk membuka halaman ${escapeAttr(pt.label)}"><span class="font-bold">${pt.role}:</span> 🏢 ${pt.label}</button>`
+                                    : `<span class="text-[11px] px-2 py-1 rounded-lg border font-medium ${pt.badgeClass}"><span class="font-bold">${pt.role}:</span> ${pt.label}</span>`
+                                ).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // ==========================================
+        // RENDER BARIS DOKUMEN MEMANJANG + UKURAN FILE
         // ==========================================
         function buildDocumentRowHtml(d, idx, isGlobal, showProjectBadge = true) {
             const cust = globalCustomers.find(c => String(c.id) === String(d.customer_id));
@@ -966,12 +1271,14 @@
             const safeTitle = (d.nama_file || '').replace(/'/g, "\\'");
             const safePt = (ptName || '').replace(/'/g, "\\'");
             const dateStr = d.uploaded_at ? new Date(d.uploaded_at).toLocaleDateString('id-ID') : '';
+            const displaySize = parsed.size || docSizeCache[url] || '';
 
             return `
             <div class="border border-gray-200 px-3 py-2 rounded-lg bg-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-purple-50/40 hover:border-purple-300 transition-all">
-                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <div class="flex items-center gap-2 min-w-0 flex-1 flex-wrap sm:flex-nowrap">
                     <span class="text-base shrink-0">${icon}</span>
                     <span class="font-bold text-gray-900 text-xs truncate" title="${escapeAttr(d.nama_file)}">${d.nama_file}</span>
+                    <span id="doc-size-badge-${d.id}" class="${displaySize ? '' : 'hidden'} text-[10px] bg-slate-100 text-slate-700 font-bold px-1.5 py-0.5 rounded border border-slate-200 shrink-0">💾 ${displaySize}</span>
                     ${showProjectBadge ? `<span class="text-[10px] ${parsed.isGeneral ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200'} font-bold px-2 py-0.5 rounded border shrink-0">${parsed.isGeneral ? '🏢 Umum' : '📁 ' + parsed.project}</span>` : ''}
                     ${isGlobal ? `<span class="text-[10px] bg-blue-50 text-blue-700 font-bold px-2 py-0.5 rounded border border-blue-200 shrink-0">🏢 ${ptName}</span>` : ''}
                     <span class="text-[10px] bg-gray-100 px-2 py-0.5 rounded text-gray-600 font-medium shrink-0">${parsed.category}</span>
@@ -1008,9 +1315,6 @@
             }
         }
 
-        // ==========================================
-        // HAPUS RIWAYAT MEETING & HAPUS FOTO SATUAN
-        // ==========================================
         async function deleteMeeting(meetingId, judul) {
             if (!confirm(`Yakin ingin menghapus riwayat "${judul}" beserta semua foto lampirannya?`)) return;
             try {
@@ -1050,7 +1354,7 @@
         }
 
         // ==========================================
-        // MENU 2: SEMUA DOKUMEN GLOBAL
+        // MENU 3: SEMUA DOKUMEN GLOBAL
         // ==========================================
         async function fetchGlobalDocuments() {
             const list = document.getElementById('global-document-list');
@@ -1124,10 +1428,11 @@
                 html += `</div></div>`;
             });
             list.innerHTML = html;
+            hydrateMissingDocSizes(docsArray);
         }
 
         // ==========================================
-        // MENU 3: SEMUA FOTO GLOBAL (MULTI-FOTO + TOMBOL HAPUS)
+        // MENU 4: SEMUA FOTO GLOBAL
         // ==========================================
         async function fetchGlobalPhotos() {
             const gallery = document.getElementById('global-photo-gallery');
@@ -1214,7 +1519,7 @@
         }
 
         // ==========================================
-        // DETAIL VIEW: KLIK CUSTOMER (__ALL__), DOKUMEN UMUM, ATAU KLIK PROYEK
+        // DETAIL VIEW: CUSTOMER (__ALL__), UMUM, ATAU PROYEK SPESIFIK
         // ==========================================
         function openDetailView(customerId, selectedMode = "__ALL__") {
             const c = globalCustomers.find(item => String(item.id) === String(customerId));
@@ -1222,14 +1527,15 @@
             currentCustomerId = c.id;
             currentCompanyName = c.perusahaan || 'Perusahaan';
 
-            const projs = parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh);
+            const projs = getProjectsForCustomer(c);
             const switcher = document.getElementById('detail-project-switcher');
             
             currentProject = selectedMode || "__ALL__";
             let optionsHtml = `<option value="__ALL__" ${currentProject === '__ALL__' ? 'selected' : ''}>🌐 Semua Dokumen & Proyek (${projs.length} Proyek)</option>`;
             optionsHtml += `<option value="Umum" ${currentProject === 'Umum' ? 'selected' : ''}>🏢 Dokumen Umum Perusahaan (Tanpa Proyek)</option>`;
             projs.forEach(p => {
-                optionsHtml += `<option value="${escapeAttr(p.name)}" ${p.name === currentProject ? 'selected' : ''}>📁 Proyek: ${p.name} ${p.nilai ? '[' + p.nilai + ']' : ''}</option>`;
+                const suffix = !p.isOwner ? ` [sbg ${p.rolesInProject.join(', ')}]` : (p.nilai ? ` [${p.nilai}]` : '');
+                optionsHtml += `<option value="${escapeAttr(p.name)}" ${p.name === currentProject ? 'selected' : ''}>📁 Proyek: ${p.name}${suffix}</option>`;
             });
             switcher.innerHTML = optionsHtml;
 
@@ -1242,33 +1548,40 @@
 
         function updateDetailHeaderLabels() {
             document.getElementById('detail-header-title').innerText = currentCompanyName;
+            const involvedBar = document.getElementById('detail-involved-bar');
+            const involvedList = document.getElementById('detail-involved-list');
+
             if (currentProject === '__ALL__') {
-                document.getElementById('detail-header-subtitle').innerText = "Mode Customer: Menampilkan Semua Dokumen Umum & Seluruh Proyek";
+                involvedBar.classList.add('hidden');
+                document.getElementById('detail-header-subtitle').innerText = "Mode Customer: Menampilkan Semua Dokumen Umum & Seluruh Proyek Terkait";
                 document.getElementById('left-panel-title').innerText = "📝 Riwayat Semua Proyek";
                 document.getElementById('right-top-title').innerText = "🖼️ Foto Semua Proyek (Group by Proyek)";
                 document.getElementById('right-bottom-title').innerText = "📂 Semua Dokumen Perusahaan & Proyek";
             } else if (currentProject === 'Umum') {
+                involvedBar.classList.add('hidden');
                 document.getElementById('detail-header-subtitle').innerText = "Mode Dokumen Umum Perusahaan (Tanpa Proyek)";
                 document.getElementById('left-panel-title').innerText = "📝 Riwayat Umum Perusahaan";
                 document.getElementById('right-top-title').innerText = "🖼️ Foto Umum Perusahaan";
                 document.getElementById('right-bottom-title').innerText = "📂 Dokumen Umum Perusahaan (Tanpa Proyek)";
             } else {
-                const c = globalCustomers.find(item => String(item.id) === String(currentCustomerId));
-                const projs = c ? parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh) : [];
-                const activeP = projs.find(p => p.name === currentProject);
-                let roleInfo = '';
-                if (activeP) {
-                    const tags = [];
-                    if (activeP.beneficiary) tags.push(`Beneficiary: ${activeP.beneficiary}`);
-                    if (activeP.funder) tags.push(`Funder: ${activeP.funder}`);
-                    if (activeP.maincon) tags.push(`Main Con: ${activeP.maincon}`);
-                    if (activeP.mediator) tags.push(`Mediator: ${activeP.mediator}`);
-                    if (tags.length > 0) roleInfo = ' — ' + tags.join(' | ');
-                }
-                document.getElementById('detail-header-subtitle').innerText = `Proyek: ${currentProject}${roleInfo}`;
+                const allProjs = getAllProjectRecords();
+                const activeP = allProjs.find(p => p.name.toLowerCase() === currentProject.toLowerCase());
+                document.getElementById('detail-header-subtitle').innerText = `Mode Fokus Proyek: ${currentProject}${activeP && activeP.nilai ? ' — ' + activeP.nilai : ''}`;
                 document.getElementById('left-panel-title').innerText = `📝 Riwayat: ${currentProject}`;
                 document.getElementById('right-top-title').innerText = `🖼️ Foto Proyek: ${currentProject}`;
                 document.getElementById('right-bottom-title').innerText = `📂 Dokumen Proyek: ${currentProject}`;
+
+                // Tampilkan daftar customer yang terlibat di proyek ini
+                if (activeP) {
+                    const parties = getInvolvedPartiesForProject(activeP);
+                    involvedList.innerHTML = parties.map(pt => pt.customerId
+                        ? `<button onclick="openDetailView('${pt.customerId}', '__ALL__')" class="text-[11px] px-2 py-0.5 rounded-lg border font-medium hover:opacity-80 transition-all ${pt.badgeClass}" title="Buka halaman ${escapeAttr(pt.label)}"><span class="font-bold">${pt.role}:</span> 🏢 ${pt.label}</button>`
+                        : `<span class="text-[11px] px-2 py-0.5 rounded-lg border font-medium ${pt.badgeClass}"><span class="font-bold">${pt.role}:</span> ${pt.label}</span>`
+                    ).join('');
+                    involvedBar.classList.remove('hidden');
+                } else {
+                    involvedBar.classList.add('hidden');
+                }
             }
         }
 
@@ -1285,16 +1598,24 @@
             fetchCustomers();
         }
 
+        function getRelatedProjectNamesParam() {
+            const c = globalCustomers.find(item => String(item.id) === String(currentCustomerId));
+            if (!c) return '';
+            const names = getProjectsForCustomer(c).map(p => p.name);
+            if (c.perusahaan) names.push(`${c.perusahaan} (Umum)`);
+            return names.join('||');
+        }
+
         async function fetchMeetingsAndPhotos() {
             const list = document.getElementById('meeting-list'); const gallery = document.getElementById('photo-gallery');
             list.innerHTML = '<p class="text-xs text-center">Memuat...</p>'; gallery.innerHTML = '';
 
             try {
                 const queryProj = currentProject === 'Umum' ? `${currentCompanyName} (Umum)` : currentProject;
-                const res = await fetch(`/api/index.py?tipe=meeting&projek=${encodeURIComponent(queryProj)}&customer_id=${encodeURIComponent(currentCustomerId)}`);
+                const projeksParam = currentProject === '__ALL__' ? `&projeks=${encodeURIComponent(getRelatedProjectNamesParam())}` : '';
+                const res = await fetch(`/api/index.py?tipe=meeting&projek=${encodeURIComponent(queryProj)}&customer_id=${encodeURIComponent(currentCustomerId)}${projeksParam}`);
                 meetingsData = await res.json();
 
-                // Kumpulkan SEMUA foto (termasuk foto upload langsung tanpa progress)
                 const flatPhotos = [];
                 meetingsData.forEach(m => {
                     parsePhotoUrls(m.foto_url).forEach(url => {
@@ -1307,7 +1628,6 @@
                 });
                 projectImages = flatPhotos.map(p => p.url);
 
-                // RENDER GALERI FOTO DENGAN TOMBOL HAPUS SATUAN
                 if (flatPhotos.length === 0) {
                     gallery.innerHTML = '<div class="text-center py-6 text-gray-400 text-xs">Belum ada foto.</div>';
                 } else if (currentProject === '__ALL__') {
@@ -1338,7 +1658,6 @@
                         </div>`).join('') + `</div>`;
                 }
 
-                // FILTER: Hanya tampilkan riwayat meeting/progress (sembunyikan __GALLERY_ONLY__)
                 const visibleMeetings = meetingsData
                     .map((m, origIdx) => ({ m, origIdx }))
                     .filter(item => item.m.mom !== '__GALLERY_ONLY__');
@@ -1379,7 +1698,8 @@
         async function fetchDocuments() {
             const list = document.getElementById('document-list'); list.innerHTML = '<p class="text-xs text-center">Memuat dokumen...</p>';
             try {
-                const res = await fetch('/api/index.py?tipe=dokumen&projek=Umum&customer_id=' + encodeURIComponent(currentCustomerId));
+                const projeksParam = `&projeks=${encodeURIComponent(getRelatedProjectNamesParam())}`;
+                const res = await fetch('/api/index.py?tipe=dokumen&projek=Umum&customer_id=' + encodeURIComponent(currentCustomerId) + projeksParam);
                 documentsData = await res.json();
                 renderCustomerDocuments();
             } catch (e) { list.innerHTML = '<p class="text-red-500 text-xs">Error memuat dokumen.</p>'; }
@@ -1413,16 +1733,18 @@
                         </div>
                     </div>`;
                 }).join('');
+                hydrateMissingDocSizes(documentsData);
             } else if (currentProject === 'Umum') {
                 const filtered = documentsData
                     .map((d, idx) => ({ d, idx, parsed: extractDocProjectAndCategory(d.kategori_file) }))
-                    .filter(item => item.parsed.isGeneral);
+                    .filter(item => item.parsed.isGeneral && String(item.d.customer_id) === String(currentCustomerId));
 
                 if (filtered.length === 0) {
                     list.innerHTML = `<div class="text-center p-4 text-gray-500 border rounded-lg border-dashed text-xs">Belum ada Dokumen Umum Perusahaan.</div>`;
                     return;
                 }
                 list.innerHTML = filtered.map(item => buildDocumentRowHtml(item.d, item.idx, false, false)).join('');
+                hydrateMissingDocSizes(filtered.map(i => i.d));
             } else {
                 const filtered = documentsData
                     .map((d, idx) => ({ d, idx, parsed: extractDocProjectAndCategory(d.kategori_file) }))
@@ -1433,13 +1755,14 @@
                     return;
                 }
                 list.innerHTML = filtered.map(item => buildDocumentRowHtml(item.d, item.idx, false, false)).join('');
+                hydrateMissingDocSizes(filtered.map(i => i.d));
             }
         }
 
         // ==========================================
-        // FORM CUSTOMER & MULTI-PROYEK
+        // FORM CUSTOMER & MULTI-PROYEK (6 PERAN)
         // ==========================================
-        function buildProjectRoleField(roleKey, label, selectedVal = "") {
+        function buildCustomerSelectOptions(label, selectedVal = "") {
             let options = `<option value="">-- Pilih ${label} --</option>`;
             let found = false;
             globalCustomers.forEach(c => {
@@ -1453,7 +1776,11 @@
             });
             const isCustom = Boolean(selectedVal && !found);
             options += `<option value="__custom__" ${isCustom ? 'selected' : ''}>+ Ketik ${label} Lainnya...</option>`;
+            return { options, isCustom };
+        }
 
+        function buildProjectRoleField(roleKey, label, selectedVal = "") {
+            const { options, isCustom } = buildCustomerSelectOptions(label, selectedVal);
             return `
                 <div>
                     <label class="block text-[10px] font-bold text-gray-500 mb-0.5">${label}</label>
@@ -1472,24 +1799,21 @@
             return val.replace(/::/g, ':').replace(/\|\|/g, '/');
         }
 
-        function addProjectRow(name = "", status = "On Progress", nilai = "", beneficiary = "", funder = "", maincon = "", mediator = "") {
+        function addProjectRow(p = {}) {
             const container = document.getElementById('multi-project-container');
             const div = document.createElement('div');
             div.className = "project-row bg-white p-3 rounded-lg border border-blue-200 shadow-sm space-y-2";
             div.innerHTML = `
                 <div class="flex flex-col sm:flex-row gap-2 items-center">
-                    <input type="text" placeholder="Nama Proyek (Cth: Proyek AA)" value="${escapeAttr(name)}" class="proj-name w-full sm:w-5/12 border p-1.5 rounded text-xs font-bold text-gray-800">
-                    <input type="text" placeholder="Nilai (Cth: Rp 250 Juta)" value="${escapeAttr(nilai)}" class="proj-nilai w-full sm:w-4/12 border p-1.5 rounded text-xs text-emerald-700 font-semibold">
+                    <input type="text" placeholder="Nama Proyek (Cth: Proyek AA)" value="${escapeAttr(p.name || '')}" class="proj-name w-full sm:w-5/12 border p-1.5 rounded text-xs font-bold text-gray-800">
+                    <input type="text" placeholder="Nilai (Cth: Rp 250 Juta)" value="${escapeAttr(p.nilai || '')}" class="proj-nilai w-full sm:w-4/12 border p-1.5 rounded text-xs text-emerald-700 font-semibold">
                     <div class="flex w-full sm:w-3/12 gap-1 items-center">
-                        <input type="text" placeholder="Status" value="${escapeAttr(status)}" class="proj-status w-full border p-1.5 rounded text-xs">
+                        <input type="text" placeholder="Status" value="${escapeAttr(p.status || 'On Progress')}" class="proj-status w-full border p-1.5 rounded text-xs">
                         <button type="button" onclick="this.closest('.project-row').remove()" class="text-red-500 hover:text-red-700 font-bold px-2 text-lg leading-none" title="Hapus Proyek">&times;</button>
                     </div>
                 </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-gray-100">
-                    ${buildProjectRoleField('beneficiary', 'Beneficiary', beneficiary)}
-                    ${buildProjectRoleField('funder', 'Funder', funder)}
-                    ${buildProjectRoleField('maincon', 'Main Con', maincon)}
-                    ${buildProjectRoleField('mediator', 'Mediator', mediator)}
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-gray-100">
+                    ${ROLE_DEFS.map(rd => buildProjectRoleField(rd.key, rd.label, p[rd.key] || '')).join('')}
                 </div>
             `;
             container.appendChild(div);
@@ -1504,7 +1828,7 @@
             document.getElementById('input-telepon').value = "";
             document.getElementById('input-alamat').value = "";
             document.getElementById('multi-project-container').innerHTML = "";
-            addProjectRow("", "On Progress", "", "", "", "", "");
+            addProjectRow({ status: 'On Progress' });
             toggleModal(true, 'add-modal');
         }
 
@@ -1523,9 +1847,9 @@
             const projs = parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh);
             if (projs.length === 0) {
                 const legacy = parseLegacyRoles(c.dibawa_oleh);
-                addProjectRow("", "On Progress", "", legacy.beneficiary, legacy.funder, "", legacy.mediator);
+                addProjectRow({ status: 'On Progress', beneficiary: legacy.beneficiary, funder: legacy.funder, mediator: legacy.mediator });
             } else {
-                projs.forEach(p => addProjectRow(p.name, p.status, p.nilai, p.beneficiary, p.funder, p.maincon, p.mediator));
+                projs.forEach(p => addProjectRow(p));
             }
 
             toggleModal(true, 'add-modal');
@@ -1539,17 +1863,20 @@
 
             document.querySelectorAll('#multi-project-container .project-row').forEach(row => {
                 const n = row.querySelector('.proj-name').value.trim().replace(/\|\|/g, '/');
-                const s = (row.querySelector('.proj-status').value.trim() || 'On Progress').replace(/::/g, ':').replace(/\|\|/g, '/');
-                const v = row.querySelector('.proj-nilai').value.trim().replace(/::/g, ':').replace(/\|\|/g, '/');
-                const ben = getProjectRoleVal(row, 'beneficiary');
-                const fun = getProjectRoleVal(row, 'funder');
-                const mcon = getProjectRoleVal(row, 'maincon');
-                const med = getProjectRoleVal(row, 'mediator');
-
                 if (n) {
+                    const pObj = {
+                        status: row.querySelector('.proj-status').value.trim() || 'On Progress',
+                        nilai: row.querySelector('.proj-nilai').value.trim(),
+                        beneficiary: getProjectRoleVal(row, 'beneficiary'),
+                        applicant: getProjectRoleVal(row, 'applicant'),
+                        funder: getProjectRoleVal(row, 'funder'),
+                        investor: getProjectRoleVal(row, 'investor'),
+                        maincon: getProjectRoleVal(row, 'maincon'),
+                        mediator: getProjectRoleVal(row, 'mediator')
+                    };
                     projNames.push(n);
-                    projStatuses.push([s, v, ben, fun, mcon, med].join('::'));
-                    if (med && !mediatorsSummary.includes(med)) mediatorsSummary.push(med);
+                    projStatuses.push(encodeProjectStatus(pObj));
+                    if (pObj.mediator && !mediatorsSummary.includes(pObj.mediator)) mediatorsSummary.push(pObj.mediator);
                 }
             });
 
@@ -1652,6 +1979,7 @@
 
             const blob = new Blob([htmlContent], { type: 'text/html' });
             const file = new File([blob], `${title.replace(/\s+/g, '_')}.doc`, { type: 'application/msword' });
+            const sizeStr = formatFileSize(file.size);
 
             const formData = new FormData();
             formData.append('action', 'dokumen');
@@ -1659,7 +1987,7 @@
             formData.append('nama_projek', projName || 'Umum');
             if (docId) formData.append('id', docId);
             formData.append('nama_file', title);
-            formData.append('kategori_file', `[${projName || 'Umum'}] Word Studio Doc`);
+            formData.append('kategori_file', `[${projName || 'Umum'}] Word Studio Doc ||SIZE:${sizeStr}`);
             formData.append('file', file);
 
             try {
@@ -1674,7 +2002,7 @@
             btn.disabled = false; btn.innerText = "☁️ Simpan ke Cloud CRM";
         }
 
-        // --- JADWAL & PROGRESS ---
+        // --- JADWAL ---
         function openScheduleModal() {
             const select = document.getElementById('sched-projek');
             const allProjs = getAllProjectsList();
@@ -1722,26 +2050,113 @@
         function nextImage() { currentImageIndex = (currentImageIndex + 1) % projectImages.length; updateLightboxView(); }
         function prevImage() { currentImageIndex = (currentImageIndex - 1 + projectImages.length) % projectImages.length; updateLightboxView(); }
 
-        function openAddProgress() {
-            isGlobalPhotoUpload = false;
-            resetUploadUI('meet');
-            const c = globalCustomers.find(item => String(item.id) === String(currentCustomerId));
-            const projs = c ? parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh) : [];
+        // ==========================================
+        // MODAL RIWAYAT MEETING (TAMBAH PROYEK + PILIH PIHAK HADIR/TERLIBAT)
+        // ==========================================
+        function renderMeetingRolesGrid(prefillObj = {}) {
+            const grid = document.getElementById('meeting-roles-grid');
+            grid.innerHTML = ROLE_DEFS.map(rd => {
+                const val = prefillObj[rd.key] || '';
+                const { options, isCustom } = buildCustomerSelectOptions(rd.label, val);
+                return `
+                <div class="bg-white p-2 rounded-lg border border-indigo-100">
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-[10px] font-bold text-gray-600">${rd.label}</label>
+                        <label class="flex items-center gap-1 text-[10px] text-indigo-700 font-bold cursor-pointer">
+                            <input type="checkbox" id="meet-attend-${rd.key}" class="rounded text-indigo-600"> Hadir
+                        </label>
+                    </div>
+                    <select id="meet-role-sel-${rd.key}" onchange="document.getElementById('meet-role-cus-${rd.key}').classList.toggle('hidden', this.value !== '__custom__'); if(this.value) document.getElementById('meet-attend-${rd.key}').checked = true;" class="w-full border p-1 rounded bg-gray-50 text-[11px]">
+                        ${options}
+                    </select>
+                    <input type="text" id="meet-role-cus-${rd.key}" placeholder="Ketik ${rd.label}..." value="${isCustom ? escapeAttr(val) : ''}" class="${isCustom ? '' : 'hidden'} w-full border p-1 rounded mt-1 text-[11px] bg-white">
+                </div>`;
+            }).join('');
+        }
 
-            if (currentProject === '__ALL__' || currentProject === 'Umum') {
-                document.getElementById('edit-projek-Select-wrapper').classList.remove('hidden');
-                let opts = `<option value="${escapeAttr(currentCompanyName)} (Umum)">🏢 ${currentCompanyName} (Umum)</option>`;
-                projs.forEach(p => { opts += `<option value="${escapeAttr(p.name)}">📁 Proyek: ${p.name}</option>`; });
-                document.getElementById('edit-projek-dropdown').innerHTML = opts;
-                document.getElementById('modal-progress-title').innerText = `Tambah Progress / Riwayat Baru`;
-            } else {
-                document.getElementById('edit-projek-Select-wrapper').classList.add('hidden');
-                document.getElementById('edit-projek').value = currentProject;
-                document.getElementById('modal-progress-title').innerText = `Tambah Progress (${currentProject})`;
+        function getMeetingRoleValue(roleKey) {
+            const sel = document.getElementById(`meet-role-sel-${roleKey}`);
+            const cus = document.getElementById(`meet-role-cus-${roleKey}`);
+            if (!sel) return '';
+            return sel.value === '__custom__' ? cus.value.trim() : sel.value.trim();
+        }
+
+        function populateMeetingProjectDropdown(selectedProj = "") {
+            const sel = document.getElementById('edit-projek-dropdown');
+            const ownerSel = document.getElementById('meet-new-proj-owner');
+            ownerSel.innerHTML = globalCustomers.map(c => `<option value="${c.id}" ${String(c.id) === String(currentCustomerId) ? 'selected' : ''}>🏢 ${c.perusahaan}</option>`).join('');
+
+            const allProjs = getAllProjectRecords();
+            let html = `<option value="__NEW_PROJECT__">✨ + Buat Proyek Baru...</option>`;
+            if (currentCustomerId && currentCompanyName) {
+                html += `<option value="${escapeAttr(currentCompanyName)} (Umum)" ${selectedProj === currentCompanyName + ' (Umum)' ? 'selected' : ''}>🏢 ${currentCompanyName} (Umum)</option>`;
             }
+            allProjs.forEach(p => {
+                const isSel = selectedProj && p.name.toLowerCase() === selectedProj.toLowerCase();
+                html += `<option value="${escapeAttr(p.name)}" ${isSel ? 'selected' : ''}>📁 ${p.name} — 🏢 ${p.ownerName}</option>`;
+            });
+            sel.innerHTML = html;
+            if (!selectedProj && allProjs.length > 0) sel.value = allProjs[0].name;
+            onMeetingProjectSelectChange();
+        }
+
+        function onMeetingProjectSelectChange() {
+            const val = document.getElementById('edit-projek-dropdown').value;
+            const newBox = document.getElementById('meeting-new-project-box');
+            const rolesBox = document.getElementById('meeting-roles-box');
+
+            if (val === '__NEW_PROJECT__') {
+                newBox.classList.remove('hidden');
+                rolesBox.classList.remove('hidden');
+                renderMeetingRolesGrid({});
+            } else {
+                newBox.classList.add('hidden');
+                const found = getAllProjectRecords().find(p => p.name.toLowerCase() === val.toLowerCase());
+                if (found) {
+                    rolesBox.classList.remove('hidden');
+                    renderMeetingRolesGrid(found);
+                } else {
+                    rolesBox.classList.add('hidden');
+                }
+            }
+        }
+
+        function openGlobalAddMeeting() {
+            if (globalCustomers.length === 0) { alert("Tambahkan minimal 1 Customer terlebih dahulu."); return; }
+            isGlobalMeetingModal = true;
+            resetUploadUI('meet');
+            document.getElementById('modal-progress-title').innerText = "📝 Tambah Riwayat Meeting / Proyek Baru";
             document.getElementById('edit-id').value = "";
             document.getElementById('edit-foto-lama').value = "";
             document.getElementById('edit-foto-existing-info').classList.add('hidden');
+            document.getElementById('edit-projek-Select-wrapper').classList.remove('hidden');
+            document.getElementById('meet-new-proj-name').value = "";
+            document.getElementById('meet-new-proj-nilai').value = "";
+            document.getElementById('meet-new-proj-status').value = "On Progress";
+            populateMeetingProjectDropdown("");
+            document.getElementById('edit-tanggal').value = new Date().toISOString().split('T')[0];
+            document.getElementById('edit-jam').value = "";
+            document.getElementById('edit-judul').value = "";
+            document.getElementById('edit-mom').value = "";
+            document.getElementById('edit-foto').value = "";
+            toggleModal(true, 'meeting-detail-modal');
+        }
+
+        function openAddProgress() {
+            isGlobalMeetingModal = false;
+            resetUploadUI('meet');
+            document.getElementById('edit-id').value = "";
+            document.getElementById('edit-foto-lama').value = "";
+            document.getElementById('edit-foto-existing-info').classList.add('hidden');
+            document.getElementById('edit-projek-Select-wrapper').classList.remove('hidden');
+            document.getElementById('meet-new-proj-name').value = "";
+            document.getElementById('meet-new-proj-nilai').value = "";
+            document.getElementById('meet-new-proj-status').value = "On Progress";
+
+            const preProj = (currentProject && currentProject !== '__ALL__' && currentProject !== 'Umum') ? currentProject : '';
+            document.getElementById('modal-progress-title').innerText = preProj ? `Tambah Riwayat (${preProj})` : `Tambah Riwayat Meeting / Proyek`;
+            populateMeetingProjectDropdown(preProj);
+
             document.getElementById('edit-tanggal').value = new Date().toISOString().split('T')[0];
             document.getElementById('edit-jam').value = "";
             document.getElementById('edit-judul').value = "";
@@ -1751,16 +2166,18 @@
         }
 
         function openEditMeeting(index) {
-            isGlobalPhotoUpload = false;
+            isGlobalMeetingModal = false;
             resetUploadUI('meet');
-            document.getElementById('edit-projek-Select-wrapper').classList.add('hidden');
             const m = meetingsData[index];
             const existingPhotos = parsePhotoUrls(m.foto_url);
 
-            document.getElementById('modal-progress-title').innerText = "Perbarui Progress";
+            document.getElementById('modal-progress-title').innerText = "Edit Riwayat Meeting";
             document.getElementById('edit-id').value = m.id;
             document.getElementById('edit-foto-lama').value = m.foto_url || '';
             document.getElementById('edit-projek').value = m.nama_projek;
+            document.getElementById('edit-projek-Select-wrapper').classList.remove('hidden');
+            populateMeetingProjectDropdown(m.nama_projek);
+
             document.getElementById('edit-tanggal').value = m.tanggal || '';
             document.getElementById('edit-jam').value = m.jam || '';
             document.getElementById('edit-judul').value = m.judul || '';
@@ -1781,9 +2198,64 @@
             const btn = e.target; btn.disabled = true; btn.innerText = "Memproses...";
             resetUploadUI('meet');
             try {
-                const useDropdown = (currentProject === '__ALL__' || currentProject === 'Umum') && !document.getElementById('edit-id').value;
-                const targetProj = useDropdown ? document.getElementById('edit-projek-dropdown').value : document.getElementById('edit-projek').value;
-                
+                let targetProj = document.getElementById('edit-projek-dropdown').value;
+                let ownerIdForUpsert = null;
+                let baseStatus = 'On Progress';
+                let baseNilai = '';
+
+                if (targetProj === '__NEW_PROJECT__') {
+                    const newName = document.getElementById('meet-new-proj-name').value.trim();
+                    ownerIdForUpsert = document.getElementById('meet-new-proj-owner').value;
+                    baseNilai = document.getElementById('meet-new-proj-nilai').value.trim();
+                    baseStatus = document.getElementById('meet-new-proj-status').value.trim() || 'On Progress';
+                    if (!newName) {
+                        showUploadStatus('meet', "⚠️ Isi Nama Proyek Baru terlebih dahulu.", true);
+                        btn.disabled = false; btn.innerText = "Simpan Meeting & Proyek";
+                        return;
+                    }
+                    targetProj = newName;
+                } else {
+                    const existingProj = getAllProjectRecords().find(p => p.name.toLowerCase() === targetProj.toLowerCase());
+                    if (existingProj) {
+                        ownerIdForUpsert = existingProj.ownerId;
+                        baseStatus = existingProj.status || 'On Progress';
+                        baseNilai = existingProj.nilai || '';
+                    }
+                }
+
+                // Ambil peran & peserta hadir dari grid
+                const rolesVisible = !document.getElementById('meeting-roles-box').classList.contains('hidden');
+                const attendeesList = [];
+                if (rolesVisible && ownerIdForUpsert) {
+                    const roleData = { status: baseStatus, nilai: baseNilai };
+                    ROLE_DEFS.forEach(rd => {
+                        const v = getMeetingRoleValue(rd.key);
+                        roleData[rd.key] = v;
+                        const chk = document.getElementById(`meet-attend-${rd.key}`);
+                        if (chk && chk.checked && v) {
+                            attendeesList.push(`${rd.label}: ${v}`);
+                        }
+                    });
+
+                    // Sinkronkan proyek & peran ke Supabase agar muncul di semua customer terkait
+                    btn.innerText = "Menyimpan relasi proyek...";
+                    const upRes = await fetch('/api/index.py', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            action: 'upsert_project',
+                            owner_id: ownerIdForUpsert,
+                            nama_projek: targetProj,
+                            status_entry: encodeProjectStatus(roleData)
+                        })
+                    });
+                    if (!upRes.ok) {
+                        const err = await upRes.json();
+                        throw new Error("Gagal menyimpan proyek: " + (err.error || ""));
+                    }
+                }
+
+                // Upload multi foto jika ada
                 const existingUrls = parsePhotoUrls(document.getElementById('edit-foto-lama').value);
                 const selectedFiles = Array.from(document.getElementById('edit-foto').files || []);
                 const newUrls = [];
@@ -1799,6 +2271,10 @@
                 }
 
                 const combinedFotoUrls = [...existingUrls, ...newUrls].join('||');
+                let momText = document.getElementById('edit-mom').value.trim();
+                if (attendeesList.length > 0 && !momText.includes('👥 Hadir:')) {
+                    momText = `👥 Hadir: ${attendeesList.join(' | ')}` + (momText ? `\n\n${momText}` : '');
+                }
 
                 const formData = new FormData();
                 formData.append('action', 'meeting');
@@ -1806,35 +2282,48 @@
                 formData.append('nama_projek', targetProj);
                 formData.append('tanggal', document.getElementById('edit-tanggal').value);
                 formData.append('jam', document.getElementById('edit-jam').value);
-                formData.append('judul', document.getElementById('edit-judul').value || 'Progress Proyek');
-                formData.append('mom', document.getElementById('edit-mom').value);
+                formData.append('judul', document.getElementById('edit-judul').value || 'Meeting Proyek');
+                formData.append('mom', momText);
                 if (combinedFotoUrls) formData.append('foto_url_direct', combinedFotoUrls);
                 
                 const res = await fetch('/api/index.py', { method: 'POST', body: formData });
                 if (res.ok) {
-                    showUploadStatus('meet', `✅ Progress${newUrls.length ? ` & ${newUrls.length} foto baru` : ''} berhasil disimpan!`, false);
+                    // Refresh data customer agar proyek baru & relasi langsung aktif
+                    const cRes = await fetch('/api/index.py');
+                    globalCustomers = await cRes.json();
+
+                    showUploadStatus('meet', `✅ Meeting & relasi proyek berhasil disimpan!`, false);
                     setTimeout(() => {
-                        toggleModal(false, 'meeting-detail-modal'); 
-                        fetchMeetingsAndPhotos();
+                        toggleModal(false, 'meeting-detail-modal');
+                        if (!document.getElementById('detail-view').classList.contains('hidden')) {
+                            updateDetailHeaderLabels();
+                            fetchMeetingsAndPhotos();
+                        } else {
+                            renderTable(globalCustomers);
+                            if (!document.getElementById('section-projects').classList.contains('hidden')) renderProjectsPage();
+                        }
                     }, 500);
                 } else {
                     const err = await res.json();
-                    showUploadStatus('meet', "❌ Gagal menyimpan progress: " + (err.error || "Terjadi kesalahan."), true);
+                    showUploadStatus('meet', "❌ Gagal menyimpan meeting: " + (err.error || "Terjadi kesalahan."), true);
                 }
             } catch (err) {
                 showUploadStatus('meet', "❌ " + err.message, true);
             }
-            btn.disabled = false; btn.innerText = "Simpan Progress";
+            btn.disabled = false; btn.innerText = "Simpan Meeting & Proyek";
         }
 
-        // --- MODAL UPLOAD / EDIT DOKUMEN (DIRECT UPLOAD + PROGRESS BAR) ---
+        // --- MODAL UPLOAD / EDIT DOKUMEN (DIRECT UPLOAD + SIZE FILE) ---
         function openDocModal(isGlobal = false, preselectedCustId = "", preselectedProj = "Umum") {
             if (globalCustomers.length === 0) { alert("Tambahkan data Customer terlebih dahulu."); return; }
             isGlobalDocUpload = isGlobal;
             resetUploadUI('doc');
             document.getElementById('modal-doc-title').innerText = "Upload Dokumen (Customer / Proyek)";
-            document.getElementById('doc-id').value = ""; document.getElementById('doc-url-lama').value = "";
-            document.getElementById('doc-nama').value = ""; document.getElementById('doc-kategori').value = ""; 
+            document.getElementById('doc-id').value = "";
+            document.getElementById('doc-size-lama').value = "";
+            document.getElementById('doc-url-lama').value = "";
+            document.getElementById('doc-nama').value = "";
+            document.getElementById('doc-kategori').value = "";
             document.getElementById('doc-file').value = ""; 
             
             const targetCust = preselectedCustId || (isGlobal ? "" : currentCustomerId);
@@ -1850,7 +2339,9 @@
             const parsed = extractDocProjectAndCategory(d.kategori_file);
 
             document.getElementById('modal-doc-title').innerText = "Edit Dokumen";
-            document.getElementById('doc-id').value = d.id; document.getElementById('doc-url-lama').value = d.file_url || "";
+            document.getElementById('doc-id').value = d.id;
+            document.getElementById('doc-size-lama').value = parsed.size || '';
+            document.getElementById('doc-url-lama').value = d.file_url || "";
             document.getElementById('doc-nama').value = d.nama_file; 
             document.getElementById('doc-kategori').value = parsed.category; 
             document.getElementById('doc-file').value = "";
@@ -1866,12 +2357,16 @@
                 const [targetCustId, targetProj] = document.getElementById('doc-project-select').value.split('||');
                 const rawCat = document.getElementById('doc-kategori').value.trim() || 'Dokumen';
                 let finalUrl = document.getElementById('doc-url-lama').value.trim();
+                let sizeStr = document.getElementById('doc-size-lama').value.trim();
 
                 const file = document.getElementById('doc-file').files[0];
                 if (file) {
                     btn.innerText = "Mengunggah...";
+                    sizeStr = formatFileSize(file.size);
                     finalUrl = await uploadDirectToSupabase(file, `doc_${targetCustId}`, 'doc');
                 }
+
+                const katWithSize = `[${targetProj || 'Umum'}] ${rawCat}` + (sizeStr ? ` ||SIZE:${sizeStr}` : '');
 
                 btn.innerText = "Menyimpan data...";
                 const formData = new FormData();
@@ -1880,7 +2375,7 @@
                 formData.append('nama_projek', targetProj || 'Umum'); 
                 if (document.getElementById('doc-id').value) formData.append('id', document.getElementById('doc-id').value);
                 formData.append('nama_file', document.getElementById('doc-nama').value || (file ? file.name : 'Dokumen Baru')); 
-                formData.append('kategori_file', `[${targetProj || 'Umum'}] ${rawCat}`);
+                formData.append('kategori_file', katWithSize);
                 formData.append('file_url_lama', finalUrl);
 
                 const res = await fetch('/api/index.py', { method: 'POST', body: formData });
