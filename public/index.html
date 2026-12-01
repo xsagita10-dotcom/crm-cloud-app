@@ -56,17 +56,13 @@
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-gray-100 border-b border-gray-200 text-[10px] uppercase tracking-wider text-gray-600">
-                                <th class="px-2 py-2 font-bold">Perusahaan</th>
-                                <th class="px-2 py-2 font-bold">Kontak & Telp</th>
-                                <th class="px-2 py-2 font-bold">Projek & Nilai</th>
-                                <th class="px-2 py-2 font-bold w-28">Status</th>
-                                <th class="px-2 py-2 font-bold">Beneficiary</th>
-                                <th class="px-2 py-2 font-bold">Applicant</th>
-                                <th class="px-2 py-2 font-bold">Funder</th>
-                                <th class="px-2 py-2 font-bold">Investor</th>
-                                <th class="px-2 py-2 font-bold">Main Con</th>
-                                <th class="px-2 py-2 font-bold">Mediator</th>
-                                <th class="px-2 py-2 font-bold text-center w-28">Aksi</th>
+                                <th class="px-2.5 py-2 font-bold">Perusahaan</th>
+                                <th class="px-2.5 py-2 font-bold">Kontak & Telp</th>
+                                <th class="px-2.5 py-2 font-bold">Projek</th>
+                                <th class="px-2.5 py-2 font-bold whitespace-nowrap">Nilai Projek</th>
+                                <th class="px-2.5 py-2 font-bold w-28">Status</th>
+                                <th class="px-2.5 py-2 font-bold">Pihak Terlibat</th>
+                                <th class="px-2.5 py-2 font-bold text-center w-28">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="customer-table-body" class="divide-y divide-gray-100 text-xs"></tbody>
@@ -1190,7 +1186,7 @@
 
         async function fetchCustomers() {
             const tbody = document.getElementById('customer-table-body');
-            tbody.innerHTML = '<tr><td colspan="11" class="p-3 text-center text-xs">Memuat...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" class="p-3 text-center text-xs">Memuat...</td></tr>';
             try {
                 const res = await fetch('/api/index.py');
                 globalCustomers = await res.json();
@@ -1198,13 +1194,32 @@
                 if (!document.getElementById('section-projects').classList.contains('hidden')) {
                     renderProjectsPage();
                 }
-            } catch (err) { tbody.innerHTML = '<tr><td colspan="11" class="text-red-500 text-center p-3 text-xs">Error Jaringan</td></tr>'; }
+            } catch (err) { tbody.innerHTML = '<tr><td colspan="7" class="text-red-500 text-center p-3 text-xs">Error Jaringan</td></tr>'; }
+        }
+
+        function buildRolesSummaryHtml(roleObj) {
+            const orderedRoles = [
+                { key: 'applicant', label: 'Applicant' },
+                { key: 'beneficiary', label: 'Beneficiary' },
+                { key: 'funder', label: 'Funder' },
+                { key: 'investor', label: 'Investor' },
+                { key: 'maincon', label: 'Main Con' },
+                { key: 'mediator', label: 'Mediator' }
+            ];
+            const lines = [];
+            orderedRoles.forEach(r => {
+                const val = (roleObj && roleObj[r.key]) ? String(roleObj[r.key]).trim() : '';
+                if (val) {
+                    lines.push(`<div class="leading-snug"><span class="font-bold text-gray-600">${r.label} :</span> <span class="text-gray-800">${escapeAttr(val)}</span></div>`);
+                }
+            });
+            return lines.length > 0 ? `<div class="space-y-0.5 text-[11px]">${lines.join('')}</div>` : '<span class="text-gray-400 text-[10px]">-</span>';
         }
 
         function renderTable(dataArray) {
             const tbody = document.getElementById('customer-table-body');
             if (dataArray.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="11" class="p-3 text-center text-gray-500 text-xs">Tidak ada data ditemukan.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" class="p-3 text-center text-gray-500 text-xs">Tidak ada data ditemukan.</td></tr>';
                 return;
             }
 
@@ -1241,14 +1256,10 @@
                     <tr class="hover:bg-blue-50/50 border-b border-gray-200 transition-colors">
                         ${companyCell(1)}
                         ${contactCell(1)}
-                        <td class="px-2 py-2 align-top text-gray-400 text-[11px] italic">Belum ada proyek</td>
-                        <td class="px-2 py-2 align-top text-gray-400 text-[10px]">-</td>
-                        <td class="px-2 py-2 align-top text-[10px] text-gray-700">${legacy.beneficiary || '-'}</td>
-                        <td class="px-2 py-2 align-top text-[10px] text-gray-700">-</td>
-                        <td class="px-2 py-2 align-top text-[10px] text-gray-700">${legacy.funder || '-'}</td>
-                        <td class="px-2 py-2 align-top text-[10px] text-gray-700">-</td>
-                        <td class="px-2 py-2 align-top text-[10px] text-gray-700">-</td>
-                        <td class="px-2 py-2 align-top text-[10px] text-gray-700">${legacy.mediator || '-'}</td>
+                        <td class="px-2.5 py-2 align-top text-gray-400 text-[11px] italic">Belum ada proyek</td>
+                        <td class="px-2.5 py-2 align-top text-gray-400 text-[10px]">-</td>
+                        <td class="px-2.5 py-2 align-top text-gray-400 text-[10px]">-</td>
+                        <td class="px-2.5 py-2 align-top">${buildRolesSummaryHtml(legacy)}</td>
                         ${actionCell(1)}
                     </tr>`;
                 } else {
@@ -1264,24 +1275,21 @@
                         <tr class="${stMeta.rowBg} hover:brightness-95 ${rowBorder} transition-colors">
                             ${pIdx === 0 ? companyCell(projects.length) : ''}
                             ${pIdx === 0 ? contactCell(projects.length) : ''}
-                            <td class="px-2 py-2 align-top">
+                            <td class="px-2.5 py-2 align-top">
                                 <div class="flex flex-wrap items-center gap-1 leading-tight">
                                     <button onclick="openDetailView('${p.ownerId}', '${p.name.replace(/'/g, "\\'")}')" class="font-bold text-gray-800 hover:text-blue-600 hover:underline text-left text-xs" title="Klik untuk detail proyek ${escapeAttr(p.name)}">📁 ${p.name}</button>
-                                    ${p.nilai ? `<span class="text-[10px] bg-emerald-50 text-emerald-700 font-bold rounded px-1 py-0.2 border border-emerald-200">${p.nilai}</span>` : ''}
                                     ${linkedBadge}
                                 </div>
                             </td>
-                            <td class="px-2 py-2 align-top whitespace-nowrap">
+                            <td class="px-2.5 py-2 align-top whitespace-nowrap">
+                                ${p.nilai ? `<span class="text-[11px] bg-emerald-50 text-emerald-700 font-bold rounded px-1.5 py-0.5 border border-emerald-200 inline-block">${escapeAttr(p.nilai)}</span>` : '<span class="text-gray-400 text-[10px]">-</span>'}
+                            </td>
+                            <td class="px-2.5 py-2 align-top whitespace-nowrap">
                                 <select onchange="quickUpdateProjectStatus('${p.ownerId}', '${p.name.replace(/'/g, "\\'")}', this.value, this)" class="status-inline-select text-[10px] font-bold px-1.5 py-1 rounded-md border cursor-pointer focus:outline-none focus:ring-1 ${stMeta.select}">
                                     ${buildStatusOptionsHtml(p.status)}
                                 </select>
                             </td>
-                            <td class="px-2 py-2 align-top text-[10px] font-medium text-gray-700">${p.beneficiary || '-'}</td>
-                            <td class="px-2 py-2 align-top text-[10px] font-medium text-gray-700">${p.applicant || '-'}</td>
-                            <td class="px-2 py-2 align-top text-[10px] font-medium text-gray-700">${p.funder || '-'}</td>
-                            <td class="px-2 py-2 align-top text-[10px] font-medium text-gray-700">${p.investor || '-'}</td>
-                            <td class="px-2 py-2 align-top text-[10px] font-medium text-gray-700">${p.maincon || '-'}</td>
-                            <td class="px-2 py-2 align-top text-[10px] font-medium text-gray-700">${p.mediator || '-'}</td>
+                            <td class="px-2.5 py-2 align-top">${buildRolesSummaryHtml(p)}</td>
                             ${pIdx === 0 ? actionCell(projects.length) : ''}
                         </tr>`;
                     });
