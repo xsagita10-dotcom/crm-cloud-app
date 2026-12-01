@@ -58,7 +58,8 @@
                             <tr class="bg-gray-100 border-b border-gray-200 text-[10px] uppercase tracking-wider text-gray-600">
                                 <th class="px-2 py-2 font-bold">Perusahaan</th>
                                 <th class="px-2 py-2 font-bold">Kontak & Telp</th>
-                                <th class="px-2 py-2 font-bold">Projek, Nilai & Status</th>
+                                <th class="px-2 py-2 font-bold">Projek & Nilai</th>
+                                <th class="px-2 py-2 font-bold w-28">Status</th>
                                 <th class="px-2 py-2 font-bold">Beneficiary</th>
                                 <th class="px-2 py-2 font-bold">Applicant</th>
                                 <th class="px-2 py-2 font-bold">Funder</th>
@@ -393,7 +394,12 @@
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <input type="text" id="meet-new-proj-nilai" placeholder="Nilai Proyek (Opsional)" class="w-full border p-1.5 rounded bg-white text-xs">
-                        <input type="text" id="meet-new-proj-status" value="On Progress" placeholder="Status" class="w-full border p-1.5 rounded bg-white text-xs">
+                        <select id="meet-new-proj-status" onchange="const m = getStatusMeta(this.value); this.className = 'w-full border p-1.5 rounded text-xs font-bold ' + m.select;" class="w-full border p-1.5 rounded text-xs font-bold bg-blue-100 text-blue-800 border-blue-300">
+                            <option value="On Progress" class="bg-white text-gray-800">On Progress</option>
+                            <option value="Complete" class="bg-white text-gray-800">Complete</option>
+                            <option value="On Hold" class="bg-white text-gray-800">On Hold</option>
+                            <option value="Invalid" class="bg-white text-gray-800">Invalid</option>
+                        </select>
                     </div>
                 </div>
 
@@ -527,6 +533,95 @@
             { key: 'maincon', label: 'Main Con' },
             { key: 'mediator', label: 'Mediator' }
         ];
+
+        const STATUS_OPTIONS = ['On Progress', 'Complete', 'On Hold', 'Invalid'];
+
+        function getStatusMeta(statusStr) {
+            const s = (statusStr || 'On Progress').trim().toLowerCase();
+            if (s === 'complete' || s === 'completed' || s === 'selesai') {
+                return {
+                    value: 'Complete',
+                    badge: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+                    select: 'bg-emerald-100 text-emerald-800 border-emerald-300 focus:ring-emerald-400',
+                    rowBg: 'bg-emerald-50/45'
+                };
+            }
+            if (s === 'on hold' || s === 'hold' || s === 'pending') {
+                return {
+                    value: 'On Hold',
+                    badge: 'bg-amber-100 text-amber-800 border-amber-300',
+                    select: 'bg-amber-100 text-amber-800 border-amber-300 focus:ring-amber-400',
+                    rowBg: 'bg-amber-50/45'
+                };
+            }
+            if (s === 'invalid' || s === 'cancel' || s === 'cancelled' || s === 'batal') {
+                return {
+                    value: 'Invalid',
+                    badge: 'bg-red-100 text-red-800 border-red-300',
+                    select: 'bg-red-100 text-red-800 border-red-300 focus:ring-red-400',
+                    rowBg: 'bg-red-50/45'
+                };
+            }
+            return {
+                value: 'On Progress',
+                badge: 'bg-blue-100 text-blue-800 border-blue-300',
+                select: 'bg-blue-100 text-blue-800 border-blue-300 focus:ring-blue-400',
+                rowBg: 'bg-blue-50/30'
+            };
+        }
+
+        function buildStatusOptionsHtml(currentStatus = 'On Progress') {
+            const norm = getStatusMeta(currentStatus).value;
+            return STATUS_OPTIONS.map(opt =>
+                `<option value="${opt}" ${opt === norm ? 'selected' : ''} class="bg-white text-gray-800">${opt}</option>`
+            ).join('');
+        }
+
+        async function quickUpdateProjectStatus(ownerId, projectName, newStatus, selectEl) {
+            const owner = globalCustomers.find(c => String(c.id) === String(ownerId));
+            if (!owner) return;
+            const projs = parseProjects(owner.nama_projek, owner.status_projek, owner.dibawa_oleh);
+            const target = projs.find(p => p.name.toLowerCase() === projectName.toLowerCase());
+            if (!target) return;
+
+            const oldStatus = target.status;
+            target.status = newStatus;
+            const meta = getStatusMeta(newStatus);
+
+            selectEl.disabled = true;
+            selectEl.className = `status-inline-select text-[10px] font-bold px-1.5 py-1 rounded-md border cursor-pointer focus:outline-none focus:ring-1 ${meta.select}`;
+            const tr = selectEl.closest('tr');
+            if (tr) {
+                tr.classList.remove('bg-blue-50/30', 'bg-emerald-50/45', 'bg-amber-50/45', 'bg-red-50/45');
+                tr.classList.add(meta.rowBg);
+            }
+
+            try {
+                const res = await fetch('/api/index.py', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'upsert_project',
+                        owner_id: ownerId,
+                        nama_projek: target.name,
+                        status_entry: encodeProjectStatus(target)
+                    })
+                });
+                if (res.ok) {
+                    const cRes = await fetch('/api/index.py');
+                    globalCustomers = await cRes.json();
+                    filterCustomers();
+                    if (!document.getElementById('section-projects').classList.contains('hidden')) renderProjectsPage();
+                } else {
+                    target.status = oldStatus;
+                    alert("Gagal memperbarui status proyek.");
+                    filterCustomers();
+                }
+            } catch (err) {
+                alert("Error jaringan saat mengubah status.");
+                filterCustomers();
+            }
+        }
 
         window.onload = function() {
             tinymce.init({
@@ -1095,7 +1190,7 @@
 
         async function fetchCustomers() {
             const tbody = document.getElementById('customer-table-body');
-            tbody.innerHTML = '<tr><td colspan="10" class="p-3 text-center text-xs">Memuat...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="11" class="p-3 text-center text-xs">Memuat...</td></tr>';
             try {
                 const res = await fetch('/api/index.py');
                 globalCustomers = await res.json();
@@ -1103,13 +1198,13 @@
                 if (!document.getElementById('section-projects').classList.contains('hidden')) {
                     renderProjectsPage();
                 }
-            } catch (err) { tbody.innerHTML = '<tr><td colspan="10" class="text-red-500 text-center p-3 text-xs">Error Jaringan</td></tr>'; }
+            } catch (err) { tbody.innerHTML = '<tr><td colspan="11" class="text-red-500 text-center p-3 text-xs">Error Jaringan</td></tr>'; }
         }
 
         function renderTable(dataArray) {
             const tbody = document.getElementById('customer-table-body');
             if (dataArray.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="10" class="p-3 text-center text-gray-500 text-xs">Tidak ada data ditemukan.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="11" class="p-3 text-center text-gray-500 text-xs">Tidak ada data ditemukan.</td></tr>';
                 return;
             }
 
@@ -1147,6 +1242,7 @@
                         ${companyCell(1)}
                         ${contactCell(1)}
                         <td class="px-2 py-2 align-top text-gray-400 text-[11px] italic">Belum ada proyek</td>
+                        <td class="px-2 py-2 align-top text-gray-400 text-[10px]">-</td>
                         <td class="px-2 py-2 align-top text-[10px] text-gray-700">${legacy.beneficiary || '-'}</td>
                         <td class="px-2 py-2 align-top text-[10px] text-gray-700">-</td>
                         <td class="px-2 py-2 align-top text-[10px] text-gray-700">${legacy.funder || '-'}</td>
@@ -1159,21 +1255,26 @@
                     projects.forEach((p, pIdx) => {
                         const isLast = pIdx === projects.length - 1;
                         const rowBorder = isLast ? 'border-b border-gray-200' : 'border-b border-dashed border-gray-100';
+                        const stMeta = getStatusMeta(p.status);
                         const linkedBadge = !p.isOwner
                             ? `<span class="text-[9px] bg-amber-50 text-amber-800 border border-amber-200 rounded px-1 py-0.2 font-bold" title="Proyek milik ${escapeAttr(p.ownerName)}">🔗 sbg ${p.rolesInProject.join(', ')}</span>`
                             : '';
 
                         html += `
-                        <tr class="hover:bg-blue-50/50 ${rowBorder} transition-colors">
+                        <tr class="${stMeta.rowBg} hover:brightness-95 ${rowBorder} transition-colors">
                             ${pIdx === 0 ? companyCell(projects.length) : ''}
                             ${pIdx === 0 ? contactCell(projects.length) : ''}
                             <td class="px-2 py-2 align-top">
                                 <div class="flex flex-wrap items-center gap-1 leading-tight">
                                     <button onclick="openDetailView('${p.ownerId}', '${p.name.replace(/'/g, "\\'")}')" class="font-bold text-gray-800 hover:text-blue-600 hover:underline text-left text-xs" title="Klik untuk detail proyek ${escapeAttr(p.name)}">📁 ${p.name}</button>
                                     ${p.nilai ? `<span class="text-[10px] bg-emerald-50 text-emerald-700 font-bold rounded px-1 py-0.2 border border-emerald-200">${p.nilai}</span>` : ''}
-                                    <span class="text-[10px] bg-blue-50 text-blue-700 rounded px-1 py-0.2">${p.status}</span>
                                     ${linkedBadge}
                                 </div>
+                            </td>
+                            <td class="px-2 py-2 align-top whitespace-nowrap">
+                                <select onchange="quickUpdateProjectStatus('${p.ownerId}', '${p.name.replace(/'/g, "\\'")}', this.value, this)" class="status-inline-select text-[10px] font-bold px-1.5 py-1 rounded-md border cursor-pointer focus:outline-none focus:ring-1 ${stMeta.select}">
+                                    ${buildStatusOptionsHtml(p.status)}
+                                </select>
                             </td>
                             <td class="px-2 py-2 align-top text-[10px] font-medium text-gray-700">${p.beneficiary || '-'}</td>
                             <td class="px-2 py-2 align-top text-[10px] font-medium text-gray-700">${p.applicant || '-'}</td>
@@ -1232,7 +1333,7 @@
                                 <button onclick="openDetailView('${p.ownerId}', '${safeProjName}')" class="text-base font-bold text-blue-700 hover:underline text-left">📁 ${p.name}</button>
                                 <div class="flex flex-wrap items-center gap-1.5 mt-1">
                                     ${p.nilai ? `<span class="text-[11px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded border border-emerald-200">${p.nilai}</span>` : ''}
-                                    <span class="text-[11px] bg-blue-50 text-blue-700 font-bold px-2 py-0.5 rounded">${p.status}</span>
+                                    <span class="text-[11px] border font-bold px-2 py-0.5 rounded ${getStatusMeta(p.status).badge}">${getStatusMeta(p.status).value}</span>
                                 </div>
                             </div>
                             <button onclick="openDetailView('${p.ownerId}', '${safeProjName}')" class="bg-blue-600 text-white px-3 py-1 rounded-lg text-[11px] font-bold hover:bg-blue-700 shrink-0">Buka Detail &rarr;</button>
@@ -1808,7 +1909,9 @@
                     <input type="text" placeholder="Nama Proyek (Cth: Proyek AA)" value="${escapeAttr(p.name || '')}" class="proj-name w-full sm:w-5/12 border p-1.5 rounded text-xs font-bold text-gray-800">
                     <input type="text" placeholder="Nilai (Cth: Rp 250 Juta)" value="${escapeAttr(p.nilai || '')}" class="proj-nilai w-full sm:w-4/12 border p-1.5 rounded text-xs text-emerald-700 font-semibold">
                     <div class="flex w-full sm:w-3/12 gap-1 items-center">
-                        <input type="text" placeholder="Status" value="${escapeAttr(p.status || 'On Progress')}" class="proj-status w-full border p-1.5 rounded text-xs">
+                        <select onchange="const m = getStatusMeta(this.value); this.className = 'proj-status w-full border p-1.5 rounded text-xs font-bold ' + m.select;" class="proj-status w-full border p-1.5 rounded text-xs font-bold ${getStatusMeta(p.status || 'On Progress').select}">
+                            ${buildStatusOptionsHtml(p.status || 'On Progress')}
+                        </select>
                         <button type="button" onclick="this.closest('.project-row').remove()" class="text-red-500 hover:text-red-700 font-bold px-2 text-lg leading-none" title="Hapus Proyek">&times;</button>
                     </div>
                 </div>
@@ -2132,7 +2235,7 @@
             document.getElementById('edit-projek-Select-wrapper').classList.remove('hidden');
             document.getElementById('meet-new-proj-name').value = "";
             document.getElementById('meet-new-proj-nilai').value = "";
-            document.getElementById('meet-new-proj-status').value = "On Progress";
+            const stEl = document.getElementById('meet-new-proj-status'); stEl.value = "On Progress"; stEl.className = "w-full border p-1.5 rounded text-xs font-bold " + getStatusMeta("On Progress").select;
             populateMeetingProjectDropdown("");
             document.getElementById('edit-tanggal').value = new Date().toISOString().split('T')[0];
             document.getElementById('edit-jam').value = "";
@@ -2151,7 +2254,7 @@
             document.getElementById('edit-projek-Select-wrapper').classList.remove('hidden');
             document.getElementById('meet-new-proj-name').value = "";
             document.getElementById('meet-new-proj-nilai').value = "";
-            document.getElementById('meet-new-proj-status').value = "On Progress";
+            const stEl = document.getElementById('meet-new-proj-status'); stEl.value = "On Progress"; stEl.className = "w-full border p-1.5 rounded text-xs font-bold " + getStatusMeta("On Progress").select;
 
             const preProj = (currentProject && currentProject !== '__ALL__' && currentProject !== 'Umum') ? currentProject : '';
             document.getElementById('modal-progress-title').innerText = preProj ? `Tambah Riwayat (${preProj})` : `Tambah Riwayat Meeting / Proyek`;
