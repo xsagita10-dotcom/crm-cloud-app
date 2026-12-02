@@ -4,7 +4,7 @@
       "source": "/api/(.*)",
       "destination": "/api/index.py"
     }
-  ]
+  ],
   "crons": [
     {
       "path": "/api/index.py?tipe=daily_report",
