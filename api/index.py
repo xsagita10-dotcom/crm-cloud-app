@@ -45,6 +45,39 @@ def remove_storage_files_from_urls(urls_list):
         except Exception:
             pass
 
+def rename_project_references(old_name, new_name):
+    """Pindahkan otomatis semua dokumen, riwayat meeting, dan foto saat nama proyek diubah"""
+    if not supabase:
+        return
+    old_clean = (old_name or '').strip()
+    new_clean = (new_name or '').strip()
+    if not old_clean or not new_clean or old_clean == new_clean:
+        return
+
+    # 1. Pindahkan riwayat meeting & foto pada tabel meetings
+    try:
+        m_res = supabase.table('meetings').select('id, nama_projek').ilike('nama_projek', old_clean).execute()
+        for m in (m_res.data or []):
+            if (m.get('nama_projek') or '').strip().lower() == old_clean.lower():
+                supabase.table('meetings').update({"nama_projek": new_clean}).eq('id', m['id']).execute()
+    except Exception as e:
+        print(f"Error rename meetings: {e}")
+
+    # 2. Pindahkan folder proyek pada tabel documents (prefix [Nama Proyek] di kategori_file)
+    try:
+        d_res = supabase.table('documents').select('id, kategori_file').execute()
+        for d in (d_res.data or []):
+            kat = (d.get('kategori_file') or '').strip()
+            if kat.startswith('[') and ']' in kat:
+                end_idx = kat.index(']')
+                p_tag = kat[1:end_idx].strip()
+                if p_tag.lower() == old_clean.lower():
+                    rest = kat[end_idx + 1:]
+                    new_kat = f"[{new_clean}]{rest}"
+                    supabase.table('documents').update({"kategori_file": new_kat}).eq('id', d['id']).execute()
+    except Exception as e:
+        print(f"Error rename documents: {e}")
+
 def _split_role_vals(val_str):
     if not val_str:
         return []
@@ -320,8 +353,14 @@ def master_route(path):
                     "status_projek": data.get("status_projek"), "dibawa_oleh": data.get("dibawa_oleh"),
                     "status_kerjasama": "Aktif"
                 }
-                if customer_id: supabase.table('customers').update(payload).eq('id', customer_id).execute()
-                else: supabase.table('customers').insert(payload).execute()
+                if customer_id:
+                    supabase.table('customers').update(payload).eq('id', customer_id).execute()
+                    renamed_list = data.get("renamed_projects") or []
+                    for item in renamed_list:
+                        if isinstance(item, dict):
+                            rename_project_references(item.get("old"), item.get("new"))
+                else:
+                    supabase.table('customers').insert(payload).execute()
                 return jsonify({"message": "Berhasil!"}), 201
             except Exception as e: return jsonify({"error": str(e)}), 500
         
