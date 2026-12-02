@@ -1863,6 +1863,10 @@
                 });
             });
 
+            const renamedProjects = (origName && origName.trim() !== newName.trim())
+                ? [{ old: origName.trim(), new: newName.trim() }]
+                : [];
+
             const payload = {
                 id: owner.id,
                 perusahaan: owner.perusahaan || '',
@@ -1872,7 +1876,8 @@
                 alamat: owner.alamat || '',
                 nama_projek: projNames.join('||'),
                 status_projek: projStatuses.join('||'),
-                dibawa_oleh: mediatorsSummary.join(', ')
+                dibawa_oleh: mediatorsSummary.join(', '),
+                renamed_projects: renamedProjects
             };
 
             try {
@@ -2749,6 +2754,7 @@
             const div = document.createElement('div');
             div.className = "project-row bg-white p-3 rounded-lg border border-blue-200 shadow-sm space-y-2";
             div.innerHTML = `
+                <input type="hidden" class="proj-orig-name" value="${escapeAttr(p.name || '')}">
                 <input type="hidden" class="proj-status-terkini" value="${escapeAttr(p.status_terkini || '')}">
                 <div class="flex flex-col sm:flex-row gap-2 items-center">
                     <input type="text" placeholder="Nama Proyek (Cth: Proyek AA)" value="${escapeAttr(p.name || '')}" class="proj-name w-full sm:w-5/12 border p-1.5 rounded text-xs font-bold text-gray-800">
@@ -2808,10 +2814,13 @@
             const projNames = [];
             const projStatuses = [];
             const mediatorsSummary = [];
+            const renamedProjects = [];
 
             document.querySelectorAll('#multi-project-container .project-row').forEach(row => {
                 const n = row.querySelector('.proj-name').value.trim().replace(/\|\|/g, '/');
+                const origN = (row.querySelector('.proj-orig-name')?.value || '').trim();
                 if (n) {
+                    if (origN && origN !== n) renamedProjects.push({ old: origN, new: n });
                     const pObj = {
                         status: row.querySelector('.proj-status').value.trim() || 'On Progress',
                         nilai: row.querySelector('.proj-nilai').value.trim(),
@@ -2838,7 +2847,8 @@
                 alamat: document.getElementById('input-alamat').value, 
                 nama_projek: projNames.join('||'),
                 status_projek: projStatuses.join('||'), 
-                dibawa_oleh: mediatorsSummary.join(', ')
+                dibawa_oleh: mediatorsSummary.join(', '),
+                renamed_projects: renamedProjects
             };
             
             try {
