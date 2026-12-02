@@ -81,7 +81,19 @@ def build_daily_project_report_chunks():
             if status.lower() not in ('follow up', 'followup', 'follow-up'):
                 continue
             nilai = parts[1].strip() if len(parts) > 1 else ''
-            status_terkini = '' if is_legacy else (parts[8].replace('\\n', '\n').strip() if len(parts) > 8 else '')
+            raw_terkini = '' if is_legacy else (parts[8].strip() if len(parts) > 8 else '')
+            status_terkini = ''
+            if raw_terkini:
+                hist_entries = [h.strip() for h in raw_terkini.split(';;') if h.strip()]
+                if hist_entries:
+                    latest = hist_entries[0]
+                    if '~~' in latest:
+                        dt_part, txt_part = latest.split('~~', 1)
+                        txt_clean = txt_part.replace('\\n', '\n').strip()
+                        dt_clean = dt_part.strip()
+                        status_terkini = f"{txt_clean} ({dt_clean})" if dt_clean else txt_clean
+                    else:
+                        status_terkini = latest.replace('\\n', '\n').strip()
 
             lines = [f"*{len(items) + 1}. {_escape_md(name)}*"]
             lines.append(f"• PT: {_escape_md(pt)}")
