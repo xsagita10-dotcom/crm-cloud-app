@@ -78,42 +78,21 @@ def build_daily_project_report_chunks():
             is_legacy = len(parts) <= 2
 
             status = (parts[0] if len(parts) > 0 and parts[0] else 'On Progress').strip()
+            if status.lower() not in ('follow up', 'followup', 'follow-up'):
+                continue
             nilai = parts[1].strip() if len(parts) > 1 else ''
-            beneficiary = '' if is_legacy else (parts[2].strip() if len(parts) > 2 else '')
-            funder = '' if is_legacy else (parts[3].strip() if len(parts) > 3 else '')
-            maincon = '' if is_legacy else (parts[4].strip() if len(parts) > 4 else '')
-            mediator = '' if is_legacy else (parts[5].strip() if len(parts) > 5 else '')
-            applicant = '' if is_legacy else (parts[6].strip() if len(parts) > 6 else '')
-            investor = '' if is_legacy else (parts[7].strip() if len(parts) > 7 else '')
             status_terkini = '' if is_legacy else (parts[8].replace('\\n', '\n').strip() if len(parts) > 8 else '')
 
-            lines = [f"*{len(items) + 1}. {_escape_md(name)}* [{_escape_md(status)}]"]
+            lines = [f"*{len(items) + 1}. {_escape_md(name)}*"]
             lines.append(f"• PT: {_escape_md(pt)}")
-            if nilai:
-                lines.append(f"• Nilai: {_escape_md(nilai)}")
-            if status_terkini:
-                lines.append(f"• Status Terkini: {_escape_md(status_terkini)}")
-            else:
-                lines.append("• Status Terkini: -")
-
-            role_pairs = [
-                ("Applicant", applicant),
-                ("Beneficiary", beneficiary),
-                ("Funder", funder),
-                ("Investor", investor),
-                ("Main Con", maincon),
-                ("Mediator", mediator),
-            ]
-            for r_label, r_raw in role_pairs:
-                r_vals = _split_role_vals(r_raw)
-                if r_vals:
-                    lines.append(f"• {r_label}: {_escape_md(', '.join(r_vals))}")
+            lines.append(f"• Status Terkini: {_escape_md(status_terkini) if status_terkini else '-'}")
+            lines.append(f"• Nilai Proyek: {_escape_md(nilai) if nilai else '-'}")
 
             items.append("\n".join(lines))
 
-    header = f"📊 *Laporan Harian Proyek Cloud CRM*\n📅 {tgl_str}\nTotal Proyek: *{len(items)}*\n\n"
+    header = f"📊 *Laporan Harian Proyek Follow Up — Cloud CRM*\n📅 {tgl_str}\nTotal Proyek Follow Up: *{len(items)}*\n\n"
     if not items:
-        return [header + "Belum ada data proyek terdaftar."]
+        return [header + "Tidak ada proyek berstatus Follow Up saat ini."]
 
     chunks = []
     current = header
