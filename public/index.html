@@ -473,6 +473,7 @@
                         <input type="text" id="meet-new-proj-nilai" placeholder="Nilai Proyek (Opsional)" class="w-full border p-1.5 rounded bg-white text-xs">
                         <select id="meet-new-proj-status" onchange="const m = getStatusMeta(this.value); this.className = 'w-full border p-1.5 rounded text-xs font-bold ' + m.select;" class="w-full border p-1.5 rounded text-xs font-bold bg-blue-100 text-blue-800 border-blue-300">
                             <option value="On Progress" class="bg-white text-gray-800">On Progress</option>
+                            <option value="Follow Up" class="bg-white text-gray-800">Follow Up</option>
                             <option value="Complete" class="bg-white text-gray-800">Complete</option>
                             <option value="On Hold" class="bg-white text-gray-800">On Hold</option>
                             <option value="Invalid" class="bg-white text-gray-800">Invalid</option>
@@ -611,10 +612,18 @@
             { key: 'mediator', label: 'Mediator' }
         ];
 
-        const STATUS_OPTIONS = ['On Progress', 'Complete', 'On Hold', 'Invalid'];
+        const STATUS_OPTIONS = ['On Progress', 'Follow Up', 'Complete', 'On Hold', 'Invalid'];
 
         function getStatusMeta(statusStr) {
             const s = (statusStr || 'On Progress').trim().toLowerCase();
+            if (s === 'follow up' || s === 'followup' || s === 'follow-up') {
+                return {
+                    value: 'Follow Up',
+                    badge: 'bg-purple-100 text-purple-800 border-purple-300',
+                    select: 'bg-purple-100 text-purple-800 border-purple-300 focus:ring-purple-400',
+                    rowBg: 'bg-purple-50/45'
+                };
+            }
             if (s === 'complete' || s === 'completed' || s === 'selesai') {
                 return {
                     value: 'Complete',
@@ -669,7 +678,7 @@
             selectEl.className = `status-inline-select text-[10px] font-bold px-1.5 py-1 rounded-md border cursor-pointer focus:outline-none focus:ring-1 ${meta.select}`;
             const tr = selectEl.closest('tr');
             if (tr) {
-                tr.classList.remove('bg-blue-50/30', 'bg-emerald-50/45', 'bg-amber-50/45', 'bg-red-50/45');
+                tr.classList.remove('bg-blue-50/30', 'bg-purple-50/45', 'bg-emerald-50/45', 'bg-amber-50/45', 'bg-red-50/45');
                 tr.classList.add(meta.rowBg);
             }
 
