@@ -404,7 +404,7 @@
                 </div>
                 <div class="bg-blue-50/70 p-3 rounded-xl border border-blue-200">
                     <label class="block text-xs font-bold text-blue-900 mb-2">👥 Pihak / Customer Terlibat</label>
-                    <div id="ep-roles-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+                    <div id="ep-roles-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
                 </div>
             </div>
             <div class="p-4 border-t bg-gray-50 flex justify-end gap-2">
@@ -487,7 +487,7 @@
                         <label class="text-xs font-bold text-indigo-900">👥 Pihak Terlibat & Peserta Hadir (Otomatis Muncul di Halaman Customer)</label>
                         <span class="text-[10px] text-indigo-700">Centang ☑ jika hadir di meeting ini</span>
                     </div>
-                    <div id="meeting-roles-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+                    <div id="meeting-roles-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -604,13 +604,25 @@
         const docSizeCache = {};
 
         const ROLE_DEFS = [
-            { key: 'beneficiary', label: 'Beneficiary' },
-            { key: 'applicant', label: 'Applicant' },
-            { key: 'funder', label: 'Funder' },
-            { key: 'investor', label: 'Investor' },
-            { key: 'maincon', label: 'Main Con' },
-            { key: 'mediator', label: 'Mediator' }
+            { key: 'beneficiary', label: 'Beneficiary', max: 2 },
+            { key: 'applicant', label: 'Applicant', max: 2 },
+            { key: 'funder', label: 'Funder', max: 2 },
+            { key: 'investor', label: 'Investor', max: 2 },
+            { key: 'maincon', label: 'Main Con', max: 2 },
+            { key: 'mediator', label: 'Mediator', max: 5 }
         ];
+
+        function splitRoleValues(valStr) {
+            if (!valStr) return [];
+            return String(valStr).split(';;').map(s => s.trim()).filter(Boolean);
+        }
+
+        function joinRoleValues(arr) {
+            return (arr || [])
+                .map(v => String(v || '').trim().replace(/::/g, ':').replace(/\|\|/g, '/').replace(/;;/g, ';'))
+                .filter(Boolean)
+                .join(';;');
+        }
 
         const STATUS_OPTIONS = ['On Progress', 'Follow Up', 'Complete', 'On Hold', 'Invalid'];
 
@@ -865,7 +877,8 @@
                 parseProjects(other.nama_projek, other.status_projek, other.dibawa_oleh).forEach(p => {
                     const matchedRoles = [];
                     ROLE_DEFS.forEach(rd => {
-                        if (matchesCustomer(p[rd.key], cust)) matchedRoles.push(rd.label);
+                        const vals = splitRoleValues(p[rd.key]);
+                        if (vals.some(v => matchesCustomer(v, cust))) matchedRoles.push(rd.label);
                     });
                     if (matchedRoles.length > 0 && !seenLower.has(p.name.toLowerCase())) {
                         seenLower.add(p.name.toLowerCase());
@@ -900,16 +913,17 @@
                 mediator: 'bg-pink-50 text-pink-800 border-pink-200'
             };
             ROLE_DEFS.forEach(rd => {
-                const val = projRecord[rd.key];
-                if (val && val.trim()) {
+                const vals = splitRoleValues(projRecord[rd.key]);
+                vals.forEach((val, idx) => {
                     const matched = findCustomerByRoleVal(val);
+                    const roleLabel = vals.length > 1 ? `${rd.label} ${idx + 1}` : rd.label;
                     parties.push({
-                        role: rd.label,
+                        role: roleLabel,
                         label: matched ? matched.perusahaan : val,
                         customerId: matched ? matched.id : null,
                         badgeClass: roleColors[rd.key] || 'bg-gray-100 text-gray-800 border-gray-200'
                     });
-                }
+                });
             });
             return parties;
         }
@@ -1298,10 +1312,11 @@
             ];
             const lines = [];
             orderedRoles.forEach(r => {
-                const val = (roleObj && roleObj[r.key]) ? String(roleObj[r.key]).trim() : '';
-                if (val) {
-                    lines.push(`<div class="leading-snug"><span class="font-bold text-gray-600">${r.label} :</span> <span class="text-gray-800">${escapeAttr(val)}</span></div>`);
-                }
+                const vals = splitRoleValues(roleObj && roleObj[r.key]);
+                vals.forEach((val, idx) => {
+                    const lbl = vals.length > 1 ? `${r.label} ${idx + 1}` : r.label;
+                    lines.push(`<div class="leading-snug"><span class="font-bold text-gray-600">${lbl} :</span> <span class="text-gray-800">${escapeAttr(val)}</span></div>`);
+                });
             });
             return lines.length > 0 ? `<div class="space-y-0.5 text-[11px]">${lines.join('')}</div>` : '<span class="text-gray-400 text-[10px]">-</span>';
         }
@@ -1437,14 +1452,15 @@
 
                 const roleLines = [];
                 orderedRoles.forEach(r => {
-                    const val = (p[r.key] || '').trim();
-                    if (val) {
+                    const vals = splitRoleValues(p[r.key]);
+                    vals.forEach((val, vIdx) => {
+                        const lbl = vals.length > 1 ? `${r.label} ${vIdx + 1}` : r.label;
                         const matched = findCustomerByRoleVal(val);
                         const labelHtml = matched
                             ? `<button onclick="openDetailView('${matched.id}', '__ALL__')" class="text-blue-700 hover:underline font-medium text-left" title="Buka halaman ${escapeAttr(matched.perusahaan)}">${escapeAttr(val)}</button>`
                             : `<span class="text-gray-800">${escapeAttr(val)}</span>`;
-                        roleLines.push(`<div class="leading-snug"><span class="font-bold text-gray-600">${r.label} :</span> ${labelHtml}</div>`);
-                    }
+                        roleLines.push(`<div class="leading-snug"><span class="font-bold text-gray-600">${lbl} :</span> ${labelHtml}</div>`);
+                    });
                 });
                 const rolesHtml = roleLines.length > 0
                     ? `<div class="space-y-0.5 text-[11px]">${roleLines.join('')}</div>`
@@ -1498,18 +1514,7 @@
             stSel.className = 'w-full border p-2 rounded text-sm font-bold ' + stMeta.select;
 
             const grid = document.getElementById('ep-roles-grid');
-            grid.innerHTML = ROLE_DEFS.map(rd => {
-                const val = target[rd.key] || '';
-                const { options, isCustom } = buildCustomerSelectOptions(rd.label, val);
-                return `
-                <div class="bg-white p-2 rounded-lg border border-blue-100">
-                    <label class="block text-[10px] font-bold text-gray-600 mb-1">${rd.label}</label>
-                    <select id="ep-role-sel-${rd.key}" onchange="document.getElementById('ep-role-cus-${rd.key}').classList.toggle('hidden', this.value !== '__custom__')" class="w-full border p-1.5 rounded bg-gray-50 text-[11px]">
-                        ${options}
-                    </select>
-                    <input type="text" id="ep-role-cus-${rd.key}" placeholder="Ketik ${rd.label}..." value="${isCustom ? escapeAttr(val) : ''}" class="${isCustom ? '' : 'hidden'} w-full border p-1.5 rounded mt-1 text-[11px] bg-white">
-                </div>`;
-            }).join('');
+            grid.innerHTML = ROLE_DEFS.map(rd => buildMultiRoleBoxHtml(rd.key, rd.label, rd.max, target[rd.key] || '', false)).join('');
 
             toggleModal(true, 'edit-project-modal');
         }
@@ -1539,17 +1544,20 @@
                 nilai: document.getElementById('ep-nilai').value.trim(),
                 status: document.getElementById('ep-status').value || 'On Progress'
             };
+            const epGrid = document.getElementById('ep-roles-grid');
             ROLE_DEFS.forEach(rd => {
-                const sel = document.getElementById(`ep-role-sel-${rd.key}`);
-                const cus = document.getElementById(`ep-role-cus-${rd.key}`);
-                updatedObj[rd.key] = sel.value === '__custom__' ? cus.value.trim() : sel.value.trim();
+                updatedObj[rd.key] = readMultiRoleBoxValues(epGrid, rd.key).joined;
             });
             projs[idx] = updatedObj;
 
             const projNames = projs.map(p => p.name);
             const projStatuses = projs.map(p => encodeProjectStatus(p));
             const mediatorsSummary = [];
-            projs.forEach(p => { if (p.mediator && !mediatorsSummary.includes(p.mediator)) mediatorsSummary.push(p.mediator); });
+            projs.forEach(p => {
+                splitRoleValues(p.mediator).forEach(m => {
+                    if (m && !mediatorsSummary.includes(m)) mediatorsSummary.push(m);
+                });
+            });
 
             const payload = {
                 id: owner.id,
@@ -2195,24 +2203,104 @@
             return { options, isCustom };
         }
 
-        function buildProjectRoleField(roleKey, label, selectedVal = "") {
+        function buildSingleRoleEntryHtml(label, selectedVal = "", withAttendCheckbox = false, canRemove = false) {
             const { options, isCustom } = buildCustomerSelectOptions(label, selectedVal);
+            const onSelChange = withAttendCheckbox
+                ? "const entry = this.closest('.role-entry'); entry.querySelector('.role-custom').classList.toggle('hidden', this.value !== '__custom__'); if(this.value) { const chk = entry.querySelector('.role-attend'); if(chk) chk.checked = true; }"
+                : "this.closest('.role-entry').querySelector('.role-custom').classList.toggle('hidden', this.value !== '__custom__')";
             return `
-                <div>
-                    <label class="block text-[10px] font-bold text-gray-500 mb-0.5">${label}</label>
-                    <select onchange="this.nextElementSibling.classList.toggle('hidden', this.value !== '__custom__')" class="proj-${roleKey}-select w-full border p-1.5 rounded bg-gray-50 text-[11px]">
-                        ${options}
-                    </select>
-                    <input type="text" placeholder="Ketik ${label}..." value="${isCustom ? escapeAttr(selectedVal) : ''}" class="proj-${roleKey}-custom ${isCustom ? '' : 'hidden'} w-full border p-1.5 rounded mt-1 text-[11px] bg-white">
+                <div class="role-entry space-y-1">
+                    <div class="flex items-center gap-1">
+                        <select onchange="${onSelChange}" class="role-select flex-1 min-w-0 border p-1 rounded bg-gray-50 text-[11px]">
+                            ${options}
+                        </select>
+                        ${withAttendCheckbox ? `<label class="flex items-center gap-0.5 text-[10px] text-indigo-700 font-bold cursor-pointer shrink-0" title="Centang jika hadir di meeting"><input type="checkbox" class="role-attend rounded text-indigo-600"> Hadir</label>` : ''}
+                        <button type="button" onclick="removeMultiRoleSlot(this)" class="role-remove-btn ${canRemove ? '' : 'hidden'} text-red-500 hover:text-red-700 font-bold px-1 text-sm leading-none shrink-0" title="Hapus">&times;</button>
+                    </div>
+                    <input type="text" placeholder="Ketik ${label}..." value="${isCustom ? escapeAttr(selectedVal) : ''}" class="role-custom ${isCustom ? '' : 'hidden'} w-full border p-1 rounded text-[11px] bg-white">
                 </div>
             `;
         }
 
+        function buildMultiRoleBoxHtml(roleKey, label, maxCount, rawValStr = "", withAttendCheckbox = false) {
+            const existing = splitRoleValues(rawValStr);
+            const entries = existing.length > 0 ? existing.slice(0, maxCount) : [''];
+            const canRemove = entries.length > 1;
+            const canAdd = entries.length < maxCount;
+            const borderCls = withAttendCheckbox ? 'border-indigo-100' : 'border-blue-100';
+            return `
+                <div class="multi-role-box bg-white p-2 rounded-lg border ${borderCls} space-y-1.5" data-role="${roleKey}" data-label="${escapeAttr(label)}" data-max="${maxCount}" data-attend="${withAttendCheckbox ? '1' : '0'}">
+                    <div class="flex justify-between items-center gap-1">
+                        <label class="text-[10px] font-bold text-gray-600">${label} <span class="role-count text-gray-400 font-normal">(${entries.length}/${maxCount})</span></label>
+                        <button type="button" onclick="addMultiRoleSlot(this)" class="role-add-btn ${canAdd ? '' : 'hidden'} text-[10px] bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.5 rounded font-bold hover:bg-blue-100">+ Tambah</button>
+                    </div>
+                    <div class="role-entries space-y-1.5">
+                        ${entries.map(v => buildSingleRoleEntryHtml(label, v, withAttendCheckbox, canRemove)).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateMultiRoleBoxState(boxEl) {
+            const maxCount = parseInt(boxEl.dataset.max || '2', 10);
+            const entries = boxEl.querySelectorAll('.role-entry');
+            const count = entries.length;
+            const countEl = boxEl.querySelector('.role-count');
+            if (countEl) countEl.innerText = `(${count}/${maxCount})`;
+            const addBtn = boxEl.querySelector('.role-add-btn');
+            if (addBtn) addBtn.classList.toggle('hidden', count >= maxCount);
+            entries.forEach(entry => {
+                const rmBtn = entry.querySelector('.role-remove-btn');
+                if (rmBtn) rmBtn.classList.toggle('hidden', count <= 1);
+            });
+        }
+
+        function addMultiRoleSlot(btnEl) {
+            const boxEl = btnEl.closest('.multi-role-box');
+            const maxCount = parseInt(boxEl.dataset.max || '2', 10);
+            const label = boxEl.dataset.label || '';
+            const withAttend = boxEl.dataset.attend === '1';
+            const entriesContainer = boxEl.querySelector('.role-entries');
+            if (entriesContainer.querySelectorAll('.role-entry').length >= maxCount) return;
+            const temp = document.createElement('div');
+            temp.innerHTML = buildSingleRoleEntryHtml(label, '', withAttend, true).trim();
+            entriesContainer.appendChild(temp.firstChild);
+            updateMultiRoleBoxState(boxEl);
+        }
+
+        function removeMultiRoleSlot(btnEl) {
+            const boxEl = btnEl.closest('.multi-role-box');
+            const entry = btnEl.closest('.role-entry');
+            if (boxEl.querySelectorAll('.role-entry').length <= 1) return;
+            entry.remove();
+            updateMultiRoleBoxState(boxEl);
+        }
+
+        function readMultiRoleBoxValues(containerEl, roleKey) {
+            const boxEl = containerEl.querySelector(`.multi-role-box[data-role="${roleKey}"]`);
+            if (!boxEl) return { joined: '', values: [], attendees: [] };
+            const values = [];
+            const attendees = [];
+            boxEl.querySelectorAll('.role-entry').forEach(entry => {
+                const sel = entry.querySelector('.role-select');
+                const cus = entry.querySelector('.role-custom');
+                const raw = sel.value === '__custom__' ? cus.value.trim() : sel.value.trim();
+                const cleaned = raw.replace(/::/g, ':').replace(/\|\|/g, '/').replace(/;;/g, ';').trim();
+                if (cleaned) {
+                    values.push(cleaned);
+                    const chk = entry.querySelector('.role-attend');
+                    if (chk && chk.checked) attendees.push(cleaned);
+                }
+            });
+            return { joined: joinRoleValues(values), values, attendees };
+        }
+
+        function buildProjectRoleField(roleKey, label, selectedVal = "", maxCount = 2) {
+            return buildMultiRoleBoxHtml(roleKey, label, maxCount, selectedVal, false);
+        }
+
         function getProjectRoleVal(row, roleKey) {
-            const sel = row.querySelector(`.proj-${roleKey}-select`);
-            const custom = row.querySelector(`.proj-${roleKey}-custom`);
-            const val = sel.value === '__custom__' ? custom.value.trim() : sel.value.trim();
-            return val.replace(/::/g, ':').replace(/\|\|/g, '/');
+            return readMultiRoleBoxValues(row, roleKey).joined;
         }
 
         function addProjectRow(p = {}) {
@@ -2231,7 +2319,7 @@
                     </div>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-gray-100">
-                    ${ROLE_DEFS.map(rd => buildProjectRoleField(rd.key, rd.label, p[rd.key] || '')).join('')}
+                    ${ROLE_DEFS.map(rd => buildProjectRoleField(rd.key, rd.label, p[rd.key] || '', rd.max)).join('')}
                 </div>
             `;
             container.appendChild(div);
@@ -2294,7 +2382,7 @@
                     };
                     projNames.push(n);
                     projStatuses.push(encodeProjectStatus(pObj));
-                    if (pObj.mediator && !mediatorsSummary.includes(pObj.mediator)) mediatorsSummary.push(pObj.mediator);
+                    splitRoleValues(pObj.mediator).forEach(m => { if (m && !mediatorsSummary.includes(m)) mediatorsSummary.push(m); });
                 }
             });
 
@@ -2473,30 +2561,7 @@
         // ==========================================
         function renderMeetingRolesGrid(prefillObj = {}) {
             const grid = document.getElementById('meeting-roles-grid');
-            grid.innerHTML = ROLE_DEFS.map(rd => {
-                const val = prefillObj[rd.key] || '';
-                const { options, isCustom } = buildCustomerSelectOptions(rd.label, val);
-                return `
-                <div class="bg-white p-2 rounded-lg border border-indigo-100">
-                    <div class="flex justify-between items-center mb-1">
-                        <label class="text-[10px] font-bold text-gray-600">${rd.label}</label>
-                        <label class="flex items-center gap-1 text-[10px] text-indigo-700 font-bold cursor-pointer">
-                            <input type="checkbox" id="meet-attend-${rd.key}" class="rounded text-indigo-600"> Hadir
-                        </label>
-                    </div>
-                    <select id="meet-role-sel-${rd.key}" onchange="document.getElementById('meet-role-cus-${rd.key}').classList.toggle('hidden', this.value !== '__custom__'); if(this.value) document.getElementById('meet-attend-${rd.key}').checked = true;" class="w-full border p-1 rounded bg-gray-50 text-[11px]">
-                        ${options}
-                    </select>
-                    <input type="text" id="meet-role-cus-${rd.key}" placeholder="Ketik ${rd.label}..." value="${isCustom ? escapeAttr(val) : ''}" class="${isCustom ? '' : 'hidden'} w-full border p-1 rounded mt-1 text-[11px] bg-white">
-                </div>`;
-            }).join('');
-        }
-
-        function getMeetingRoleValue(roleKey) {
-            const sel = document.getElementById(`meet-role-sel-${roleKey}`);
-            const cus = document.getElementById(`meet-role-cus-${roleKey}`);
-            if (!sel) return '';
-            return sel.value === '__custom__' ? cus.value.trim() : sel.value.trim();
+            grid.innerHTML = ROLE_DEFS.map(rd => buildMultiRoleBoxHtml(rd.key, rd.label, rd.max, prefillObj[rd.key] || '', true)).join('');
         }
 
         function populateMeetingProjectDropdown(selectedProj = "") {
@@ -2646,13 +2711,13 @@
                 const attendeesList = [];
                 if (rolesVisible && ownerIdForUpsert) {
                     const roleData = { status: baseStatus, nilai: baseNilai };
+                    const meetGrid = document.getElementById('meeting-roles-grid');
                     ROLE_DEFS.forEach(rd => {
-                        const v = getMeetingRoleValue(rd.key);
-                        roleData[rd.key] = v;
-                        const chk = document.getElementById(`meet-attend-${rd.key}`);
-                        if (chk && chk.checked && v) {
-                            attendeesList.push(`${rd.label}: ${v}`);
-                        }
+                        const resRole = readMultiRoleBoxValues(meetGrid, rd.key);
+                        roleData[rd.key] = resRole.joined;
+                        resRole.attendees.forEach(att => {
+                            attendeesList.push(`${rd.label}: ${att}`);
+                        });
                     });
 
                     // Sinkronkan proyek & peran ke Supabase agar muncul di semua customer terkait
