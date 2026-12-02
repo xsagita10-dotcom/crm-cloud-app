@@ -66,6 +66,7 @@ def build_daily_project_report_chunks():
     items = []
     for c in customers:
         pt = (c.get('perusahaan') or '-').strip()
+        nama_pic = (c.get('nama_customer') or '-').strip()
         raw_names = c.get('nama_projek') or ''
         if not raw_names.strip():
             continue
@@ -97,6 +98,7 @@ def build_daily_project_report_chunks():
 
             lines = [f"*{len(items) + 1}. {_escape_md(name)}*"]
             lines.append(f"• PT: {_escape_md(pt)}")
+            lines.append(f"• Nama: {_escape_md(nama_pic)}")
             lines.append(f"• Status Terkini: {_escape_md(status_terkini) if status_terkini else '-'}")
             lines.append(f"• Nilai Proyek: {_escape_md(nilai) if nilai else '-'}")
 
