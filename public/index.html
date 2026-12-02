@@ -96,6 +96,7 @@
                                 <th class="px-2.5 py-2 font-bold w-10 text-center">No</th>
                                 <th class="px-2.5 py-2 font-bold">Nama Proyek</th>
                                 <th class="px-2.5 py-2 font-bold">Pemilik Proyek</th>
+                                <th class="px-2.5 py-2 font-bold whitespace-nowrap">Nama</th>
                                 <th class="px-2.5 py-2 font-bold whitespace-nowrap">Nilai Projek</th>
                                 <th class="px-2.5 py-2 font-bold w-28">Status</th>
                                 <th class="px-2.5 py-2 font-bold min-w-[220px]">Status Terkini</th>
@@ -954,7 +955,9 @@
                     list.push({
                         ...p,
                         ownerId: c.id,
-                        ownerName: c.perusahaan || 'Perusahaan'
+                        ownerName: c.perusahaan || 'Perusahaan',
+                        ownerPic: c.nama_customer || '',
+                        ownerPosisi: c.posisi || ''
                     });
                 });
             });
@@ -1517,12 +1520,12 @@
         async function renderProjectsPage() {
             const tbody = document.getElementById('projects-page-list');
             if (globalCustomers.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-xs text-gray-500">Memuat proyek...</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-xs text-gray-500">Memuat proyek...</td></tr>';
                 try {
                     const res = await fetch('/api/index.py');
                     globalCustomers = await res.json();
                 } catch (e) {
-                    tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-xs text-red-500">Gagal memuat data.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-xs text-red-500">Gagal memuat data.</td></tr>';
                     return;
                 }
             }
@@ -1530,12 +1533,12 @@
             const q = (document.getElementById('search-proj-input').value || '').toLowerCase();
             const allProjs = getAllProjectRecords().filter(p => {
                 if (!q) return true;
-                const combined = `${p.name} ${p.ownerName} ${p.status} ${p.status_terkini || ''} ${p.nilai} ${p.beneficiary} ${p.applicant} ${p.funder} ${p.investor} ${p.maincon} ${p.mediator}`.toLowerCase();
+                const combined = `${p.name} ${p.ownerName} ${p.ownerPic || ''} ${p.status} ${p.status_terkini || ''} ${p.nilai} ${p.beneficiary} ${p.applicant} ${p.funder} ${p.investor} ${p.maincon} ${p.mediator}`.toLowerCase();
                 return combined.includes(q);
             });
 
             if (allProjs.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-gray-500 text-xs">Belum ada proyek yang cocok. Klik "+ Tambah Meeting / Proyek Baru" untuk mulai.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-gray-500 text-xs">Belum ada proyek yang cocok. Klik "+ Tambah Meeting / Proyek Baru" untuk mulai.</td></tr>';
                 return;
             }
 
@@ -1576,6 +1579,10 @@
                     </td>
                     <td class="px-2.5 py-2 align-top whitespace-nowrap">
                         <button onclick="openDetailView('${p.ownerId}', '__ALL__')" class="font-bold text-xs text-gray-800 hover:text-blue-700 hover:underline text-left">🏢 ${escapeAttr(p.ownerName)}</button>
+                    </td>
+                    <td class="px-2.5 py-2 align-top whitespace-nowrap">
+                        <span class="font-semibold text-xs text-gray-800">${escapeAttr(p.ownerPic || '-')}</span>
+                        ${p.ownerPosisi ? `<span class="block text-[10px] text-gray-500">${escapeAttr(p.ownerPosisi)}</span>` : ''}
                     </td>
                     <td class="px-2.5 py-2 align-top whitespace-nowrap">
                         ${p.nilai ? `<span class="text-[11px] bg-emerald-50 text-emerald-700 font-bold rounded px-1.5 py-0.5 border border-emerald-200 inline-block">${escapeAttr(p.nilai)}</span>` : '<span class="text-gray-400 text-[10px]">-</span>'}
