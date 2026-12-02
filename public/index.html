@@ -404,9 +404,13 @@
                         <select id="ep-status" onchange="const m = getStatusMeta(this.value); this.className = 'w-full border p-2 rounded text-sm font-bold ' + m.select;" class="w-full border p-2 rounded text-sm font-bold"></select>
                     </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-gray-600 mb-1">📝 Status Terkini</label>
-                    <textarea id="ep-status-terkini" rows="2" placeholder="Ketik update / progres terbaru proyek..." class="w-full border p-2 rounded text-xs bg-white"></textarea>
+                <div class="bg-emerald-50/70 p-2.5 rounded-xl border border-emerald-200 flex items-center justify-between gap-2">
+                    <input type="hidden" id="ep-status-terkini">
+                    <div class="min-w-0 flex-1">
+                        <span class="block text-[10px] font-bold text-emerald-900">📝 Status Terkini (Mode History)</span>
+                        <p id="ep-status-terkini-preview" class="text-[11px] text-gray-700 truncate mt-0.5">-</p>
+                    </div>
+                    <button type="button" onclick="openStatusHistoryFromEditModal()" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold hover:bg-emerald-700 shrink-0">📜 Kelola History</button>
                 </div>
                 <div class="bg-blue-50/70 p-3 rounded-xl border border-blue-200">
                     <label class="block text-xs font-bold text-blue-900 mb-2">👥 Pihak / Customer Terlibat</label>
@@ -416,6 +420,35 @@
             <div class="p-4 border-t bg-gray-50 flex justify-end gap-2">
                 <button onclick="toggleModal(false, 'edit-project-modal')" class="px-4 py-1.5 bg-gray-200 text-gray-700 rounded-lg font-bold text-xs">Batal</button>
                 <button onclick="saveEditedProject(event)" class="px-5 py-1.5 bg-amber-500 text-white rounded-lg font-bold hover:bg-amber-600 shadow text-xs">Simpan Perubahan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL RIWAYAT STATUS TERKINI (CREATE NEW HISTORY) -->
+    <div id="status-history-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-[70] overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden border-t-8 border-emerald-600">
+            <div class="p-4 border-b flex justify-between items-center bg-gray-50">
+                <div>
+                    <h3 class="text-base font-bold text-gray-800" id="sh-modal-title">📝 Riwayat Status Terkini</h3>
+                    <p class="text-[11px] text-gray-500" id="sh-modal-subtitle">-</p>
+                </div>
+                <button onclick="toggleModal(false, 'status-history-modal')" class="text-gray-500 hover:text-red-500 font-bold text-2xl">&times;</button>
+            </div>
+            <div class="p-4 border-b bg-emerald-50/70 space-y-2">
+                <input type="hidden" id="sh-owner-id">
+                <input type="hidden" id="sh-project-name">
+                <label class="block text-xs font-bold text-emerald-900">➕ Buat Update / History Baru</label>
+                <textarea id="sh-new-input" rows="2" placeholder="Ketik perkembangan terbaru proyek... (Setiap simpan otomatis membuat history baru dengan tanggal & jam)" class="w-full border border-emerald-300 rounded-lg p-2 text-xs bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                <div class="flex items-center justify-between gap-2">
+                    <span id="sh-status-msg" class="text-[11px] font-bold text-emerald-700 hidden"></span>
+                    <button type="button" onclick="addStatusTerkiniHistory(event)" class="ml-auto bg-emerald-600 text-white px-4 py-1.5 rounded-lg text-xs font-bold hover:bg-emerald-700 shadow-sm">💾 Simpan History Baru</button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4 bg-gray-50 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-gray-700" id="sh-history-count">📜 Riwayat Sebelumnya</span>
+                </div>
+                <div id="sh-history-list" class="space-y-2"></div>
             </div>
         </div>
     </div>
@@ -626,6 +659,43 @@
         function joinRoleValues(arr) {
             return (arr || [])
                 .map(v => String(v || '').trim().replace(/::/g, ':').replace(/\|\|/g, '/').replace(/;;/g, ';'))
+                .filter(Boolean)
+                .join(';;');
+        }
+
+        function formatNowId() {
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        }
+
+        function parseStatusHistory(rawStr) {
+            if (!rawStr || !String(rawStr).trim()) return [];
+            return String(rawStr)
+                .split(';;')
+                .map(s => s.trim())
+                .filter(Boolean)
+                .map(item => {
+                    if (item.includes('~~')) {
+                        const sepIdx = item.indexOf('~~');
+                        return {
+                            date: item.slice(0, sepIdx).trim(),
+                            text: item.slice(sepIdx + 2).trim()
+                        };
+                    }
+                    return { date: '', text: item };
+                })
+                .filter(entry => entry.text);
+        }
+
+        function encodeStatusHistory(entries) {
+            return (entries || [])
+                .map(entry => {
+                    const cleanDate = String(entry.date || '').trim().replace(/::/g, ':').replace(/\|\|/g, '/').replace(/;;/g, ';').replace(/~~/g, '-');
+                    const cleanText = String(entry.text || '').trim().replace(/::/g, ':').replace(/\|\|/g, '/').replace(/;;/g, ';').replace(/~~/g, '-');
+                    if (!cleanText) return '';
+                    return cleanDate ? `${cleanDate}~~${cleanText}` : cleanText;
+                })
                 .filter(Boolean)
                 .join(';;');
         }
@@ -1492,14 +1562,22 @@
                             ${buildStatusOptionsHtml(p.status)}
                         </select>
                     </td>
-                    <td class="px-2.5 py-2 align-top min-w-[220px]">
-                        <div class="flex flex-col gap-1">
-                            <textarea rows="2" placeholder="Ketik status terkini..." class="proj-terkini-input w-full border border-gray-300 rounded-md p-1.5 text-[11px] bg-white focus:ring-1 focus:ring-blue-500 focus:outline-none leading-snug">${escapeAttr(p.status_terkini || '')}</textarea>
-                            <div class="flex items-center justify-between gap-1">
-                                <span class="proj-terkini-msg text-[10px] font-bold text-emerald-700 hidden">✅ Tersimpan</span>
-                                <button type="button" onclick="quickSaveStatusTerkini('${p.ownerId}', '${safeProjName}', this)" class="ml-auto bg-emerald-600 text-white px-2.5 py-0.5 rounded text-[10px] font-bold hover:bg-emerald-700 shadow-sm">💾 Save</button>
-                            </div>
-                        </div>
+                    <td class="px-2.5 py-2 align-top min-w-[230px] max-w-[300px]">
+                        ${(() => {
+                            const hist = parseStatusHistory(p.status_terkini);
+                            const latest = hist[0] || null;
+                            const latestHtml = latest
+                                ? `<div class="bg-white/90 border border-gray-200 rounded-md p-1.5 text-[11px] text-gray-800 whitespace-pre-wrap leading-snug">${escapeAttr(latest.text)}${latest.date ? `<div class="text-[9px] text-gray-400 font-medium mt-1">🕒 ${escapeAttr(latest.date)}</div>` : ''}</div>`
+                                : `<div class="text-[11px] text-gray-400 italic py-0.5">Belum ada update</div>`;
+                            return `
+                            <div class="flex flex-col gap-1.5">
+                                ${latestHtml}
+                                <div class="flex items-center gap-1 flex-wrap">
+                                    <button type="button" onclick="openStatusHistoryModal('${p.ownerId}', '${safeProjName}', true)" class="bg-emerald-600 text-white px-2 py-0.5 rounded text-[10px] font-bold hover:bg-emerald-700 shadow-sm">+ Update Baru</button>
+                                    <button type="button" onclick="openStatusHistoryModal('${p.ownerId}', '${safeProjName}', false)" class="bg-white text-gray-700 border border-gray-300 px-2 py-0.5 rounded text-[10px] font-bold hover:bg-gray-100">📜 History (${hist.length})</button>
+                                </div>
+                            </div>`;
+                        })()}
                     </td>
                     <td class="px-2.5 py-2 align-top">${rolesHtml}</td>
                     <td class="px-2.5 py-2 align-top text-center whitespace-nowrap">
@@ -1512,11 +1590,77 @@
             }).join('');
         }
 
-        async function quickSaveStatusTerkini(ownerId, projectName, btnEl) {
-            const td = btnEl.closest('td');
-            const textarea = td.querySelector('.proj-terkini-input');
-            const msgEl = td.querySelector('.proj-terkini-msg');
-            const newNote = (textarea.value || '').trim();
+        function openStatusHistoryFromEditModal() {
+            const ownerId = document.getElementById('ep-owner-id').value;
+            const origName = document.getElementById('ep-original-name').value;
+            if (!ownerId || !origName) return;
+            toggleModal(false, 'edit-project-modal');
+            openStatusHistoryModal(ownerId, origName, true);
+        }
+
+        function openStatusHistoryModal(ownerId, projectName, focusInput = false) {
+            const owner = globalCustomers.find(c => String(c.id) === String(ownerId));
+            if (!owner) return;
+            const projs = parseProjects(owner.nama_projek, owner.status_projek, owner.dibawa_oleh);
+            const target = projs.find(p => p.name.toLowerCase() === projectName.toLowerCase());
+            if (!target) return;
+
+            document.getElementById('sh-owner-id').value = owner.id;
+            document.getElementById('sh-project-name').value = target.name;
+            document.getElementById('sh-modal-title').innerText = `📝 Status Terkini — ${target.name}`;
+            document.getElementById('sh-modal-subtitle').innerText = `🏢 ${owner.perusahaan || '-'}`;
+            document.getElementById('sh-new-input').value = '';
+            const msgEl = document.getElementById('sh-status-msg');
+            msgEl.classList.add('hidden');
+            msgEl.innerText = '';
+
+            renderStatusHistoryList(owner.id, target.name, target.status_terkini);
+            toggleModal(true, 'status-history-modal');
+            if (focusInput) {
+                setTimeout(() => document.getElementById('sh-new-input').focus(), 80);
+            }
+        }
+
+        function renderStatusHistoryList(ownerId, projectName, rawStatusTerkini) {
+            const listEl = document.getElementById('sh-history-list');
+            const countEl = document.getElementById('sh-history-count');
+            const hist = parseStatusHistory(rawStatusTerkini);
+            const safeProj = projectName.replace(/'/g, "\\'");
+            countEl.innerText = `📜 Riwayat Status Terkini (${hist.length})`;
+
+            if (hist.length === 0) {
+                listEl.innerHTML = '<div class="text-center p-5 bg-white rounded-xl border border-dashed text-gray-400 text-xs">Belum ada riwayat status terkini. Tambahkan update pertama di atas.</div>';
+                return;
+            }
+
+            listEl.innerHTML = hist.map((entry, idx) => `
+                <div class="bg-white rounded-xl border ${idx === 0 ? 'border-emerald-300 ring-1 ring-emerald-100' : 'border-gray-200'} p-3 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <div class="flex items-center gap-1.5">
+                            ${idx === 0 ? '<span class="text-[9px] bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold px-1.5 py-0.5 rounded uppercase">Terkini</span>' : `<span class="text-[10px] text-gray-400 font-bold">#${hist.length - idx}</span>`}
+                            <span class="text-[10px] text-gray-500 font-medium">${entry.date ? '🕒 ' + escapeAttr(entry.date) : '🕒 Catatan lama'}</span>
+                        </div>
+                        <button type="button" onclick="deleteStatusHistoryEntry('${ownerId}', '${safeProj}', ${idx})" class="text-red-500 hover:text-red-700 text-[10px] font-bold bg-red-50 border border-red-200 px-1.5 py-0.5 rounded" title="Hapus history ini">🗑️</button>
+                    </div>
+                    <p class="text-xs text-gray-800 whitespace-pre-wrap leading-relaxed">${escapeAttr(entry.text)}</p>
+                </div>
+            `).join('');
+        }
+
+        async function addStatusTerkiniHistory(e) {
+            const btn = e.target;
+            const ownerId = document.getElementById('sh-owner-id').value;
+            const projectName = document.getElementById('sh-project-name').value;
+            const inputEl = document.getElementById('sh-new-input');
+            const msgEl = document.getElementById('sh-status-msg');
+            const newText = (inputEl.value || '').trim();
+
+            if (!newText) {
+                msgEl.innerText = "⚠️ Ketik update status terkini terlebih dahulu.";
+                msgEl.className = "text-[11px] font-bold text-red-600";
+                msgEl.classList.remove('hidden');
+                return;
+            }
 
             const owner = globalCustomers.find(c => String(c.id) === String(ownerId));
             if (!owner) return;
@@ -1524,10 +1668,13 @@
             const target = projs.find(p => p.name.toLowerCase() === projectName.toLowerCase());
             if (!target) return;
 
-            target.status_terkini = newNote;
-            btnEl.disabled = true;
-            btnEl.innerText = "Menyimpan...";
-            if (msgEl) msgEl.classList.add('hidden');
+            const hist = parseStatusHistory(target.status_terkini);
+            hist.unshift({ date: formatNowId(), text: newText });
+            target.status_terkini = encodeStatusHistory(hist);
+
+            btn.disabled = true;
+            btn.innerText = "Menyimpan...";
+            msgEl.classList.add('hidden');
 
             try {
                 const res = await fetch('/api/index.py', {
@@ -1543,19 +1690,56 @@
                 if (res.ok) {
                     const cRes = await fetch('/api/index.py');
                     globalCustomers = await cRes.json();
-                    if (msgEl) {
-                        msgEl.innerText = "✅ Tersimpan";
-                        msgEl.classList.remove('hidden');
-                        setTimeout(() => msgEl.classList.add('hidden'), 2500);
-                    }
+                    inputEl.value = '';
+                    msgEl.innerText = "✅ History baru berhasil ditambahkan!";
+                    msgEl.className = "text-[11px] font-bold text-emerald-700";
+                    msgEl.classList.remove('hidden');
+                    renderStatusHistoryList(ownerId, target.name, target.status_terkini);
+                    renderProjectsPage();
                 } else {
-                    alert("Gagal menyimpan status terkini.");
+                    alert("Gagal menyimpan history baru.");
                 }
             } catch (err) {
-                alert("Error jaringan saat menyimpan status terkini.");
+                alert("Error jaringan saat menyimpan history.");
             }
-            btnEl.disabled = false;
-            btnEl.innerText = "💾 Save";
+            btn.disabled = false;
+            btn.innerText = "💾 Simpan History Baru";
+        }
+
+        async function deleteStatusHistoryEntry(ownerId, projectName, entryIdx) {
+            if (!confirm("Yakin ingin menghapus catatan history ini?")) return;
+            const owner = globalCustomers.find(c => String(c.id) === String(ownerId));
+            if (!owner) return;
+            const projs = parseProjects(owner.nama_projek, owner.status_projek, owner.dibawa_oleh);
+            const target = projs.find(p => p.name.toLowerCase() === projectName.toLowerCase());
+            if (!target) return;
+
+            const hist = parseStatusHistory(target.status_terkini);
+            hist.splice(entryIdx, 1);
+            target.status_terkini = encodeStatusHistory(hist);
+
+            try {
+                const res = await fetch('/api/index.py', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'upsert_project',
+                        owner_id: ownerId,
+                        nama_projek: target.name,
+                        status_entry: encodeProjectStatus(target)
+                    })
+                });
+                if (res.ok) {
+                    const cRes = await fetch('/api/index.py');
+                    globalCustomers = await cRes.json();
+                    renderStatusHistoryList(ownerId, target.name, target.status_terkini);
+                    renderProjectsPage();
+                } else {
+                    alert("Gagal menghapus history.");
+                }
+            } catch (err) {
+                alert("Error jaringan saat menghapus history.");
+            }
         }
 
         async function triggerDailyTelegramReport(e) {
@@ -1591,6 +1775,10 @@
             document.getElementById('ep-name').value = target.name || '';
             document.getElementById('ep-nilai').value = target.nilai || '';
             document.getElementById('ep-status-terkini').value = target.status_terkini || '';
+            const epHist = parseStatusHistory(target.status_terkini);
+            document.getElementById('ep-status-terkini-preview').innerText = epHist.length > 0
+                ? `${epHist[0].text}${epHist[0].date ? ' (' + epHist[0].date + ')' : ''} — Total ${epHist.length} riwayat`
+                : 'Belum ada riwayat status terkini';
 
             const stSel = document.getElementById('ep-status');
             stSel.innerHTML = buildStatusOptionsHtml(target.status || 'On Progress');
