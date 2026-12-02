@@ -8,7 +8,7 @@
   "crons": [
     {
       "path": "/api/index.py?tipe=daily_report",
-      "schedule": "0 0 * * *"
+      "schedule": "0 7 * * *"
     }
   ]
 }
