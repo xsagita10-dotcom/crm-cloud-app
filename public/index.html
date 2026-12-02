@@ -87,7 +87,24 @@
                 <input type="text" id="search-proj-input" onkeyup="filterProjectsPage()" placeholder="🔍 Cari nama proyek, status, atau nama customer yang terlibat..." class="w-full md:w-1/2 px-3 py-2 text-xs border rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 focus:outline-none text-gray-700 font-medium bg-white">
             </div>
 
-            <div id="projects-page-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-200">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-100 border-b border-gray-200 text-[10px] uppercase tracking-wider text-gray-600">
+                                <th class="px-2.5 py-2 font-bold w-10 text-center">No</th>
+                                <th class="px-2.5 py-2 font-bold">Nama Proyek</th>
+                                <th class="px-2.5 py-2 font-bold">Pemilik Proyek</th>
+                                <th class="px-2.5 py-2 font-bold whitespace-nowrap">Nilai Projek</th>
+                                <th class="px-2.5 py-2 font-bold w-28">Status</th>
+                                <th class="px-2.5 py-2 font-bold">Pihak / Customer Terlibat</th>
+                                <th class="px-2.5 py-2 font-bold text-center w-24">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="projects-page-list" class="divide-y divide-gray-100 text-xs"></tbody>
+                    </table>
+                </div>
+            </div>
         </main>
 
         <!-- MENU 3: SEMUA DOKUMEN GLOBAL -->
@@ -1267,12 +1284,18 @@
                         const isLast = pIdx === projects.length - 1;
                         const rowBorder = isLast ? 'border-b border-gray-200' : 'border-b border-dashed border-gray-100';
                         const stMeta = getStatusMeta(p.status);
+                        const rowBgClass = p.isOwner ? `${stMeta.rowBg} hover:brightness-95` : 'bg-white hover:bg-gray-50';
                         const linkedBadge = !p.isOwner
                             ? `<span class="text-[9px] bg-amber-50 text-amber-800 border border-amber-200 rounded px-1 py-0.2 font-bold" title="Proyek milik ${escapeAttr(p.ownerName)}">🔗 sbg ${p.rolesInProject.join(', ')}</span>`
                             : '';
+                        const statusCellHtml = p.isOwner
+                            ? `<select onchange="quickUpdateProjectStatus('${p.ownerId}', '${p.name.replace(/'/g, "\\'")}', this.value, this)" class="status-inline-select text-[10px] font-bold px-1.5 py-1 rounded-md border cursor-pointer focus:outline-none focus:ring-1 ${stMeta.select}">
+                                    ${buildStatusOptionsHtml(p.status)}
+                                </select>`
+                            : `<span class="text-gray-400 text-[10px]" title="Status hanya dapat diatur pada pemilik proyek (${escapeAttr(p.ownerName)})">-</span>`;
 
                         html += `
-                        <tr class="${stMeta.rowBg} hover:brightness-95 ${rowBorder} transition-colors">
+                        <tr class="${rowBgClass} ${rowBorder} transition-colors">
                             ${pIdx === 0 ? companyCell(projects.length) : ''}
                             ${pIdx === 0 ? contactCell(projects.length) : ''}
                             <td class="px-2.5 py-2 align-top">
@@ -1284,11 +1307,7 @@
                             <td class="px-2.5 py-2 align-top whitespace-nowrap">
                                 ${p.nilai ? `<span class="text-[11px] bg-emerald-50 text-emerald-700 font-bold rounded px-1.5 py-0.5 border border-emerald-200 inline-block">${escapeAttr(p.nilai)}</span>` : '<span class="text-gray-400 text-[10px]">-</span>'}
                             </td>
-                            <td class="px-2.5 py-2 align-top whitespace-nowrap">
-                                <select onchange="quickUpdateProjectStatus('${p.ownerId}', '${p.name.replace(/'/g, "\\'")}', this.value, this)" class="status-inline-select text-[10px] font-bold px-1.5 py-1 rounded-md border cursor-pointer focus:outline-none focus:ring-1 ${stMeta.select}">
-                                    ${buildStatusOptionsHtml(p.status)}
-                                </select>
-                            </td>
+                            <td class="px-2.5 py-2 align-top whitespace-nowrap">${statusCellHtml}</td>
                             <td class="px-2.5 py-2 align-top">${buildRolesSummaryHtml(p)}</td>
                             ${pIdx === 0 ? actionCell(projects.length) : ''}
                         </tr>`;
@@ -1306,14 +1325,14 @@
         }
 
         async function renderProjectsPage() {
-            const container = document.getElementById('projects-page-list');
+            const tbody = document.getElementById('projects-page-list');
             if (globalCustomers.length === 0) {
-                container.innerHTML = '<p class="text-xs text-gray-500">Memuat proyek...</p>';
+                tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-xs text-gray-500">Memuat proyek...</td></tr>';
                 try {
                     const res = await fetch('/api/index.py');
                     globalCustomers = await res.json();
                 } catch (e) {
-                    container.innerHTML = '<p class="text-xs text-red-500">Gagal memuat data.</p>';
+                    tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-xs text-red-500">Gagal memuat data.</td></tr>';
                     return;
                 }
             }
@@ -1326,38 +1345,60 @@
             });
 
             if (allProjs.length === 0) {
-                container.innerHTML = '<div class="col-span-full text-center p-8 bg-white rounded-xl border border-dashed text-gray-500 text-xs">Belum ada proyek yang cocok. Klik "+ Tambah Meeting / Proyek Baru" untuk mulai.</div>';
+                tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-gray-500 text-xs">Belum ada proyek yang cocok. Klik "+ Tambah Meeting / Proyek Baru" untuk mulai.</td></tr>';
                 return;
             }
 
-            container.innerHTML = allProjs.map(p => {
-                const parties = getInvolvedPartiesForProject(p);
-                const safeProjName = p.name.replace(/'/g, "\\'");
-                return `
-                <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 flex flex-col justify-between gap-3 hover:border-blue-300 transition-all">
-                    <div>
-                        <div class="flex justify-between items-start gap-2 mb-2">
-                            <div>
-                                <button onclick="openDetailView('${p.ownerId}', '${safeProjName}')" class="text-base font-bold text-blue-700 hover:underline text-left">📁 ${p.name}</button>
-                                <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                                    ${p.nilai ? `<span class="text-[11px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded border border-emerald-200">${p.nilai}</span>` : ''}
-                                    <span class="text-[11px] border font-bold px-2 py-0.5 rounded ${getStatusMeta(p.status).badge}">${getStatusMeta(p.status).value}</span>
-                                </div>
-                            </div>
-                            <button onclick="openDetailView('${p.ownerId}', '${safeProjName}')" class="bg-blue-600 text-white px-3 py-1 rounded-lg text-[11px] font-bold hover:bg-blue-700 shrink-0">Buka Detail &rarr;</button>
-                        </div>
+            const orderedRoles = [
+                { key: 'applicant', label: 'Applicant' },
+                { key: 'beneficiary', label: 'Beneficiary' },
+                { key: 'funder', label: 'Funder' },
+                { key: 'investor', label: 'Investor' },
+                { key: 'maincon', label: 'Main Con' },
+                { key: 'mediator', label: 'Mediator' }
+            ];
 
-                        <div class="border-t border-gray-100 pt-2.5 mt-2">
-                            <p class="text-[11px] font-bold text-gray-500 mb-2">👥 Customer / Pihak Terlibat (${parties.length}):</p>
-                            <div class="flex flex-wrap gap-1.5">
-                                ${parties.map(pt => pt.customerId
-                                    ? `<button onclick="openDetailView('${pt.customerId}', '__ALL__')" class="text-[11px] px-2 py-1 rounded-lg border font-medium hover:opacity-80 transition-all ${pt.badgeClass}" title="Klik untuk membuka halaman ${escapeAttr(pt.label)}"><span class="font-bold">${pt.role}:</span> 🏢 ${pt.label}</button>`
-                                    : `<span class="text-[11px] px-2 py-1 rounded-lg border font-medium ${pt.badgeClass}"><span class="font-bold">${pt.role}:</span> ${pt.label}</span>`
-                                ).join('')}
-                            </div>
-                        </div>
-                    </div>
-                </div>`;
+            tbody.innerHTML = allProjs.map((p, idx) => {
+                const stMeta = getStatusMeta(p.status);
+                const safeProjName = p.name.replace(/'/g, "\\'");
+
+                const roleLines = [];
+                orderedRoles.forEach(r => {
+                    const val = (p[r.key] || '').trim();
+                    if (val) {
+                        const matched = findCustomerByRoleVal(val);
+                        const labelHtml = matched
+                            ? `<button onclick="openDetailView('${matched.id}', '__ALL__')" class="text-blue-700 hover:underline font-medium text-left" title="Buka halaman ${escapeAttr(matched.perusahaan)}">${escapeAttr(val)}</button>`
+                            : `<span class="text-gray-800">${escapeAttr(val)}</span>`;
+                        roleLines.push(`<div class="leading-snug"><span class="font-bold text-gray-600">${r.label} :</span> ${labelHtml}</div>`);
+                    }
+                });
+                const rolesHtml = roleLines.length > 0
+                    ? `<div class="space-y-0.5 text-[11px]">${roleLines.join('')}</div>`
+                    : '<span class="text-gray-400 text-[10px]">-</span>';
+
+                return `
+                <tr class="${stMeta.rowBg} hover:brightness-95 border-b border-gray-200 transition-colors">
+                    <td class="px-2.5 py-2 align-top text-center text-[11px] font-bold text-gray-500">${idx + 1}</td>
+                    <td class="px-2.5 py-2 align-top">
+                        <button onclick="openDetailView('${p.ownerId}', '${safeProjName}')" class="font-bold text-xs text-blue-700 hover:underline text-left">📁 ${escapeAttr(p.name)}</button>
+                    </td>
+                    <td class="px-2.5 py-2 align-top whitespace-nowrap">
+                        <button onclick="openDetailView('${p.ownerId}', '__ALL__')" class="font-bold text-xs text-gray-800 hover:text-blue-700 hover:underline text-left">🏢 ${escapeAttr(p.ownerName)}</button>
+                    </td>
+                    <td class="px-2.5 py-2 align-top whitespace-nowrap">
+                        ${p.nilai ? `<span class="text-[11px] bg-emerald-50 text-emerald-700 font-bold rounded px-1.5 py-0.5 border border-emerald-200 inline-block">${escapeAttr(p.nilai)}</span>` : '<span class="text-gray-400 text-[10px]">-</span>'}
+                    </td>
+                    <td class="px-2.5 py-2 align-top whitespace-nowrap">
+                        <select onchange="quickUpdateProjectStatus('${p.ownerId}', '${safeProjName}', this.value, this)" class="status-inline-select text-[10px] font-bold px-1.5 py-1 rounded-md border cursor-pointer focus:outline-none focus:ring-1 ${stMeta.select}">
+                            ${buildStatusOptionsHtml(p.status)}
+                        </select>
+                    </td>
+                    <td class="px-2.5 py-2 align-top">${rolesHtml}</td>
+                    <td class="px-2.5 py-2 align-top text-center whitespace-nowrap">
+                        <button onclick="openDetailView('${p.ownerId}', '${safeProjName}')" class="bg-blue-600 text-white px-2.5 py-1 rounded text-[10px] font-bold hover:bg-blue-700">Detail &rarr;</button>
+                    </td>
+                </tr>`;
             }).join('');
         }
 
