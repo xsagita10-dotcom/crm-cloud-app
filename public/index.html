@@ -95,12 +95,11 @@
                             <tr class="bg-gray-100 border-b border-gray-200 text-[10px] uppercase tracking-wider text-gray-600">
                                 <th class="px-2.5 py-2 font-bold w-10 text-center">No</th>
                                 <th class="px-2.5 py-2 font-bold">Nama Proyek</th>
-                                <th class="px-2.5 py-2 font-bold">Pemilik Proyek</th>
-                                <th class="px-2.5 py-2 font-bold whitespace-nowrap">Nama</th>
+                                <th class="px-2.5 py-2 font-bold">Pemilik Proyek & Nama</th>
                                 <th class="px-2.5 py-2 font-bold whitespace-nowrap">Nilai Projek</th>
                                 <th class="px-2.5 py-2 font-bold w-28">Status</th>
-                                <th class="px-2.5 py-2 font-bold min-w-[220px]">Status Terkini</th>
-                                <th class="px-2.5 py-2 font-bold">Pihak / Customer Terlibat</th>
+                                <th class="px-2.5 py-2 font-bold min-w-[210px]">Status Terkini</th>
+                                <th class="px-2.5 py-2 font-bold min-w-[230px]">Pihak / Customer Terlibat</th>
                                 <th class="px-2.5 py-2 font-bold text-center w-36">Aksi</th>
                             </tr>
                         </thead>
@@ -1520,12 +1519,12 @@
         async function renderProjectsPage() {
             const tbody = document.getElementById('projects-page-list');
             if (globalCustomers.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-xs text-gray-500">Memuat proyek...</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-xs text-gray-500">Memuat proyek...</td></tr>';
                 try {
                     const res = await fetch('/api/index.py');
                     globalCustomers = await res.json();
                 } catch (e) {
-                    tbody.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-xs text-red-500">Gagal memuat data.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-xs text-red-500">Gagal memuat data.</td></tr>';
                     return;
                 }
             }
@@ -1538,7 +1537,7 @@
             });
 
             if (allProjs.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-gray-500 text-xs">Belum ada proyek yang cocok. Klik "+ Tambah Meeting / Proyek Baru" untuk mulai.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-gray-500 text-xs">Belum ada proyek yang cocok. Klik "+ Tambah Meeting / Proyek Baru" untuk mulai.</td></tr>';
                 return;
             }
 
@@ -1578,11 +1577,10 @@
                         <button onclick="openDetailView('${p.ownerId}', '${safeProjName}')" class="font-bold text-xs text-blue-700 hover:underline text-left">📁 ${escapeAttr(p.name)}</button>
                     </td>
                     <td class="px-2.5 py-2 align-top whitespace-nowrap">
-                        <button onclick="openDetailView('${p.ownerId}', '__ALL__')" class="font-bold text-xs text-gray-800 hover:text-blue-700 hover:underline text-left">🏢 ${escapeAttr(p.ownerName)}</button>
-                    </td>
-                    <td class="px-2.5 py-2 align-top whitespace-nowrap">
-                        <span class="font-semibold text-xs text-gray-800">${escapeAttr(p.ownerPic || '-')}</span>
-                        ${p.ownerPosisi ? `<span class="block text-[10px] text-gray-500">${escapeAttr(p.ownerPosisi)}</span>` : ''}
+                        <button onclick="openDetailView('${p.ownerId}', '__ALL__')" class="font-bold text-xs text-gray-800 hover:text-blue-700 hover:underline text-left block leading-tight">🏢 ${escapeAttr(p.ownerName)}</button>
+                        <div class="mt-1 text-[11px] text-gray-700 leading-tight">
+                            <span class="font-semibold">👤 ${escapeAttr(p.ownerPic || '-')}</span>${p.ownerPosisi ? `<span class="text-[10px] text-gray-500"> (${escapeAttr(p.ownerPosisi)})</span>` : ''}
+                        </div>
                     </td>
                     <td class="px-2.5 py-2 align-top whitespace-nowrap">
                         ${p.nilai ? `<span class="text-[11px] bg-emerald-50 text-emerald-700 font-bold rounded px-1.5 py-0.5 border border-emerald-200 inline-block">${escapeAttr(p.nilai)}</span>` : '<span class="text-gray-400 text-[10px]">-</span>'}
@@ -1609,7 +1607,7 @@
                             </div>`;
                         })()}
                     </td>
-                    <td class="px-2.5 py-2 align-top">${rolesHtml}</td>
+                    <td class="px-2.5 py-2 align-top min-w-[230px]">${rolesHtml}</td>
                     <td class="px-2.5 py-2 align-top text-center whitespace-nowrap">
                         <div class="flex items-center justify-center gap-1">
                             <button onclick="openEditProjectModal('${p.ownerId}', '${safeProjName}')" class="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-1 rounded text-[10px] font-bold hover:bg-amber-100" title="Edit Proyek">✏️ Edit</button>
