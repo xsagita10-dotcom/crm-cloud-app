@@ -45,6 +45,104 @@ def remove_storage_files_from_urls(urls_list):
         except Exception:
             pass
 
+def _split_role_vals(val_str):
+    if not val_str:
+        return []
+    return [v.strip() for v in str(val_str).split(';;') if v.strip()]
+
+def _escape_md(text):
+    if not text:
+        return ''
+    return str(text).replace('*', '').replace('_', '').replace('`', '').replace('[', '(').replace(']', ')')
+
+def build_daily_project_report_chunks():
+    """Susun laporan harian seluruh proyek CRM untuk dikirim ke Telegram"""
+    wib_now = datetime.now(timezone(timedelta(hours=7)))
+    tgl_str = wib_now.strftime("%d %b %Y, %H:%M WIB")
+
+    c_res = supabase.table('customers').select('*').order('updated_at', desc=True).execute()
+    customers = c_res.data or []
+
+    items = []
+    for c in customers:
+        pt = (c.get('perusahaan') or '-').strip()
+        raw_names = c.get('nama_projek') or ''
+        if not raw_names.strip():
+            continue
+        names = [n.strip() for n in raw_names.split('||') if n.strip()]
+        raw_statuses = (c.get('status_projek') or '').split('||')
+
+        for i, name in enumerate(names):
+            raw = raw_statuses[i].strip() if i < len(raw_statuses) else 'On Progress'
+            parts = raw.split('::')
+            is_legacy = len(parts) <= 2
+
+            status = (parts[0] if len(parts) > 0 and parts[0] else 'On Progress').strip()
+            nilai = parts[1].strip() if len(parts) > 1 else ''
+            beneficiary = '' if is_legacy else (parts[2].strip() if len(parts) > 2 else '')
+            funder = '' if is_legacy else (parts[3].strip() if len(parts) > 3 else '')
+            maincon = '' if is_legacy else (parts[4].strip() if len(parts) > 4 else '')
+            mediator = '' if is_legacy else (parts[5].strip() if len(parts) > 5 else '')
+            applicant = '' if is_legacy else (parts[6].strip() if len(parts) > 6 else '')
+            investor = '' if is_legacy else (parts[7].strip() if len(parts) > 7 else '')
+            status_terkini = '' if is_legacy else (parts[8].replace('\\n', '\n').strip() if len(parts) > 8 else '')
+
+            lines = [f"*{len(items) + 1}. {_escape_md(name)}* [{_escape_md(status)}]"]
+            lines.append(f"• PT: {_escape_md(pt)}")
+            if nilai:
+                lines.append(f"• Nilai: {_escape_md(nilai)}")
+            if status_terkini:
+                lines.append(f"• Status Terkini: {_escape_md(status_terkini)}")
+            else:
+                lines.append("• Status Terkini: -")
+
+            role_pairs = [
+                ("Applicant", applicant),
+                ("Beneficiary", beneficiary),
+                ("Funder", funder),
+                ("Investor", investor),
+                ("Main Con", maincon),
+                ("Mediator", mediator),
+            ]
+            for r_label, r_raw in role_pairs:
+                r_vals = _split_role_vals(r_raw)
+                if r_vals:
+                    lines.append(f"• {r_label}: {_escape_md(', '.join(r_vals))}")
+
+            items.append("\n".join(lines))
+
+    header = f"📊 *Laporan Harian Proyek Cloud CRM*\n📅 {tgl_str}\nTotal Proyek: *{len(items)}*\n\n"
+    if not items:
+        return [header + "Belum ada data proyek terdaftar."]
+
+    chunks = []
+    current = header
+    for item in items:
+        block = item + "\n\n"
+        if len(current) + len(block) > 3800:
+            chunks.append(current.strip())
+            current = block
+        else:
+            current += block
+    if current.strip():
+        chunks.append(current.strip())
+    return chunks
+
+def send_daily_project_report():
+    if not TELEGRAM_TOKEN:
+        return {"ok": False, "error": "TELEGRAM_TOKEN belum diatur di Vercel Environment Variables."}
+    chat_ids = [cid.strip() for cid in ALLOWED_TELEGRAM_IDS.split(',') if cid.strip()]
+    if not chat_ids:
+        return {"ok": False, "error": "ALLOWED_TELEGRAM_IDS belum diisi di Vercel Environment Variables."}
+
+    chunks = build_daily_project_report_chunks()
+    sent_count = 0
+    for cid in chat_ids:
+        for msg_text in chunks:
+            send_telegram_message(cid, msg_text)
+        sent_count += 1
+    return {"ok": True, "sent_to": sent_count, "messages": len(chunks)}
+
 @app.route('/', defaults={'path': ''}, methods=['GET', 'POST'])
 @app.route('/<path:path>', methods=['GET', 'POST'])
 def master_route(path):
@@ -57,7 +155,10 @@ def master_route(path):
         customer_id = request.args.get('customer_id') 
         
         try:
-            if tipe == 'all_dokumen':
+            if tipe == 'daily_report':
+                result = send_daily_project_report()
+                return jsonify(result), (200 if result.get("ok") else 400)
+            elif tipe == 'all_dokumen':
                 res = supabase.table('documents').select('*').order('uploaded_at', desc=True).execute()
                 return jsonify(res.data), 200
             elif tipe == 'all_meetings':
