@@ -97,10 +97,10 @@ def build_daily_project_report_chunks():
                         status_terkini = latest.replace('\\n', '\n').strip()
 
             lines = [f"*{len(items) + 1}. {_escape_md(name)}*"]
-            lines.append(f"• PT: {_escape_md(pt)}")
-            lines.append(f"• Nama: {_escape_md(nama_pic)}")
-            lines.append(f"• Status Terkini: {_escape_md(status_terkini) if status_terkini else '-'}")
-            lines.append(f"• Nilai Proyek: {_escape_md(nilai) if nilai else '-'}")
+            lines.append(f"- Status Terkini: {_escape_md(status_terkini) if status_terkini else '-'}")
+            lines.append(f"- {_escape_md(pt)}")
+            lines.append(f"- {_escape_md(nama_pic)}")
+            lines.append(f"- {_escape_md(nilai) if nilai else '-'}")
 
             items.append("\n".join(lines))
 
