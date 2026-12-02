@@ -5,4 +5,10 @@
       "destination": "/api/index.py"
     }
   ]
+  "crons": [
+    {
+      "path": "/api/index.py?tipe=daily_report",
+      "schedule": "0 1 * * *"
+    }
+  ]
 }
