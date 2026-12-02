@@ -500,6 +500,7 @@
                 <input type="hidden" id="edit-id">
                 <input type="hidden" id="edit-foto-lama">
                 <input type="hidden" id="edit-projek">
+                <input type="hidden" id="edit-synced-st">
 
                 <!-- PILIH PROYEK ATAU TAMBAH PROYEK BARU -->
                 <div id="edit-projek-Select-wrapper">
@@ -710,6 +711,16 @@
                 })
                 .filter(Boolean)
                 .join(';;');
+        }
+
+        const MEETING_SYNCED_MARKER = '__SYNCED_ST__';
+
+        function isMeetingSyncedToStatus(momStr) {
+            return String(momStr || '').includes(MEETING_SYNCED_MARKER);
+        }
+
+        function stripMeetingSyncedMarker(momStr) {
+            return String(momStr || '').replace(/\n?__SYNCED_ST__/g, '').trim();
         }
 
         const STATUS_OPTIONS = ['On Progress', 'Follow Up', 'Complete', 'On Hold', 'Invalid'];
@@ -2416,9 +2427,18 @@
                     list.innerHTML = '<div class="text-center p-4 text-gray-500 border border-dashed rounded-xl text-xs">Belum ada riwayat meeting.</div>'; return; 
                 }
                 
+                const allProjRecords = getAllProjectRecords();
                 list.innerHTML = visibleMeetings.map(({ m, origIdx }) => {
                     const photoCount = parsePhotoUrls(m.foto_url).length;
                     const safeTitle = (m.judul || 'Riwayat').replace(/'/g, "\\'");
+                    const cleanMom = stripMeetingSyncedMarker(m.mom);
+                    const synced = isMeetingSyncedToStatus(m.mom);
+                    const hasMatchingProj = allProjRecords.some(p => p.name.toLowerCase() === String(m.nama_projek || '').toLowerCase());
+                    const syncBtnHtml = hasMatchingProj
+                        ? (synced
+                            ? `<button type="button" disabled class="bg-gray-100 text-gray-400 border border-gray-200 text-[10px] px-2 py-1 rounded font-bold cursor-not-allowed select-none" title="Hasil meeting ini sudah masuk ke Status Terkini">✅ Sudah di Status Terkini</button>`
+                            : `<button type="button" onclick="pushMeetingToStatusTerkini(${origIdx}, this)" class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] px-2 py-1 rounded font-bold hover:bg-emerald-100" title="Tambahkan hasil meeting ini ke Status Terkini proyek">📌 Update ke Status Terkini</button>`)
+                        : '';
                     return `
                     <div class="border p-3 rounded-xl bg-white shadow-sm hover:border-blue-300 transition-colors">
                         <div class="flex justify-between items-start mb-1">
@@ -2431,10 +2451,13 @@
                                 🕒 ${m.jam || '-'}
                             </div>
                         </div>
-                        <p class="text-xs text-gray-600 mb-2 whitespace-pre-wrap">${m.mom || ''}</p>
-                        <div class="flex justify-between items-center border-t border-dashed pt-2">
-                            ${photoCount > 0 ? `<span class="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded font-bold">📸 ${photoCount} Foto</span>` : `<span></span>`}
-                            <div class="flex gap-1.5">
+                        <p class="text-xs text-gray-600 mb-2 whitespace-pre-wrap">${escapeAttr(cleanMom)}</p>
+                        <div class="flex flex-wrap justify-between items-center gap-1.5 border-t border-dashed pt-2">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${photoCount > 0 ? `<span class="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded font-bold">📸 ${photoCount} Foto</span>` : ''}
+                                ${syncBtnHtml}
+                            </div>
+                            <div class="flex gap-1.5 ml-auto">
                                 <button onclick="openEditMeeting(${origIdx})" class="bg-gray-100 text-gray-700 text-[11px] px-2.5 py-1 rounded font-bold hover:bg-gray-200">✏️ Edit</button>
                                 <button onclick="deleteMeeting('${m.id}', '${safeTitle}')" class="bg-red-50 text-red-600 border border-red-200 text-[11px] px-2.5 py-1 rounded font-bold hover:bg-red-100">🗑️ Hapus</button>
                             </div>
@@ -2442,6 +2465,89 @@
                     </div>`;
                 }).join('');
             } catch (e) { list.innerHTML = '<p class="text-red-500 text-xs">Error.</p>'; }
+        }
+
+        async function pushMeetingToStatusTerkini(origIdx, btnEl) {
+            const m = meetingsData[origIdx];
+            if (!m || isMeetingSyncedToStatus(m.mom)) return;
+
+            const projRec = getAllProjectRecords().find(p => p.name.toLowerCase() === String(m.nama_projek || '').toLowerCase());
+            if (!projRec) {
+                alert("Proyek untuk riwayat meeting ini tidak ditemukan.");
+                return;
+            }
+
+            const owner = globalCustomers.find(c => String(c.id) === String(projRec.ownerId));
+            if (!owner) return;
+            const projs = parseProjects(owner.nama_projek, owner.status_projek, owner.dibawa_oleh);
+            const target = projs.find(p => p.name.toLowerCase() === projRec.name.toLowerCase());
+            if (!target) return;
+
+            const cleanMom = stripMeetingSyncedMarker(m.mom);
+            const judulClean = (m.judul || '').trim();
+            const noteText = cleanMom
+                ? (judulClean ? `${judulClean} — ${cleanMom}` : cleanMom)
+                : (judulClean || 'Update dari Meeting');
+
+            // Matikan tombol segera agar tidak bisa diklik dua kali
+            btnEl.disabled = true;
+            btnEl.innerText = "Menyimpan...";
+            btnEl.className = "bg-gray-100 text-gray-400 border border-gray-200 text-[10px] px-2 py-1 rounded font-bold cursor-not-allowed select-none";
+
+            try {
+                // 1. Tambahkan history baru ke Status Terkini proyek
+                const hist = parseStatusHistory(target.status_terkini);
+                hist.unshift({ date: formatNowId(), text: noteText });
+                target.status_terkini = encodeStatusHistory(hist);
+
+                const upRes = await fetch('/api/index.py', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'upsert_project',
+                        owner_id: owner.id,
+                        nama_projek: target.name,
+                        status_entry: encodeProjectStatus(target)
+                    })
+                });
+                if (!upRes.ok) {
+                    throw new Error("Gagal memperbarui Status Terkini proyek.");
+                }
+
+                // 2. Simpan penanda di meeting agar tombol tetap mati permanen
+                const syncedMom = (cleanMom ? cleanMom + '\n' : '') + MEETING_SYNCED_MARKER;
+                const formData = new FormData();
+                formData.append('action', 'meeting');
+                formData.append('id', m.id);
+                formData.append('nama_projek', m.nama_projek || '');
+                formData.append('tanggal', m.tanggal || '');
+                formData.append('jam', m.jam || '');
+                formData.append('judul', m.judul || '');
+                formData.append('mom', syncedMom);
+                if (m.foto_url) formData.append('foto_url_direct', m.foto_url);
+
+                const mRes = await fetch('/api/index.py', { method: 'POST', body: formData });
+                if (!mRes.ok) {
+                    throw new Error("Status Terkini tersimpan, tetapi gagal mengunci tombol meeting.");
+                }
+
+                // 3. Sinkronkan tampilan lokal
+                m.mom = syncedMom;
+                const cRes = await fetch('/api/index.py');
+                globalCustomers = await cRes.json();
+
+                btnEl.innerText = "✅ Sudah di Status Terkini";
+                btnEl.disabled = true;
+                btnEl.onclick = null;
+
+                if (!document.getElementById('detail-view').classList.contains('hidden')) updateDetailHeaderLabels();
+                if (!document.getElementById('section-projects').classList.contains('hidden')) renderProjectsPage();
+            } catch (err) {
+                alert("❌ " + err.message);
+                btnEl.disabled = false;
+                btnEl.innerText = "📌 Update ke Status Terkini";
+                btnEl.className = "bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] px-2 py-1 rounded font-bold hover:bg-emerald-100";
+            }
         }
 
         // --- MANAJEMEN DOKUMEN DI DETAIL PERUSAHAAN ---
@@ -2942,6 +3048,7 @@
             resetUploadUI('meet');
             document.getElementById('modal-progress-title').innerText = "📝 Tambah Riwayat Meeting / Proyek Baru";
             document.getElementById('edit-id').value = "";
+            document.getElementById('edit-synced-st').value = "";
             document.getElementById('edit-foto-lama').value = "";
             document.getElementById('edit-foto-existing-info').classList.add('hidden');
             document.getElementById('edit-projek-Select-wrapper').classList.remove('hidden');
@@ -2961,6 +3068,7 @@
             isGlobalMeetingModal = false;
             resetUploadUI('meet');
             document.getElementById('edit-id').value = "";
+            document.getElementById('edit-synced-st').value = "";
             document.getElementById('edit-foto-lama').value = "";
             document.getElementById('edit-foto-existing-info').classList.add('hidden');
             document.getElementById('edit-projek-Select-wrapper').classList.remove('hidden');
@@ -2995,8 +3103,9 @@
 
             document.getElementById('edit-tanggal').value = m.tanggal || '';
             document.getElementById('edit-jam').value = m.jam || '';
+            document.getElementById('edit-synced-st').value = isMeetingSyncedToStatus(m.mom) ? '1' : '';
             document.getElementById('edit-judul').value = m.judul || '';
-            document.getElementById('edit-mom').value = m.mom || '';
+            document.getElementById('edit-mom').value = stripMeetingSyncedMarker(m.mom);
             document.getElementById('edit-foto').value = '';
 
             const infoEl = document.getElementById('edit-foto-existing-info');
@@ -3088,9 +3197,12 @@
                 }
 
                 const combinedFotoUrls = [...existingUrls, ...newUrls].join('||');
-                let momText = document.getElementById('edit-mom').value.trim();
+                let momText = stripMeetingSyncedMarker(document.getElementById('edit-mom').value.trim());
                 if (attendeesList.length > 0 && !momText.includes('👥 Hadir:')) {
                     momText = `👥 Hadir: ${attendeesList.join(' | ')}` + (momText ? `\n\n${momText}` : '');
+                }
+                if (document.getElementById('edit-synced-st').value === '1') {
+                    momText = (momText ? momText + '\n' : '') + MEETING_SYNCED_MARKER;
                 }
 
                 const formData = new FormData();
