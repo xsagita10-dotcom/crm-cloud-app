@@ -78,6 +78,112 @@ def rename_project_references(old_name, new_name):
     except Exception as e:
         print(f"Error rename documents: {e}")
 
+def _rewrite_role_value_for_customer(val, old_pt, new_pt, old_pic, new_pic):
+    """Perbarui teks pihak terlibat saat nama PT atau nama PIC customer berubah"""
+    v = (val or '').strip()
+    if not v or not old_pt:
+        return v
+    v_low = v.lower()
+    old_pt_low = old_pt.lower()
+    old_pic_clean = (old_pic or 'PIC').strip()
+    new_pic_clean = (new_pic or 'PIC').strip()
+    old_exact_label = f"{old_pt} ({old_pic_clean})".lower()
+    new_exact_label = f"{new_pt} ({new_pic_clean})"
+
+    # Kasus 1: Cocok persis "PT Lama (PIC Lama)" atau "PT Lama"
+    if v_low == old_exact_label or v_low == old_pt_low:
+        return new_exact_label
+
+    # Kasus 2: Nama PT berubah, dan value berbentuk "PT Lama (Nama Lain)"
+    if old_pt != new_pt and v_low.startswith(old_pt_low + ' ('):
+        suffix = v[len(old_pt):]
+        return f"{new_pt}{suffix}"
+
+    return v
+
+def rename_customer_references(old_pt, new_pt, old_pic, new_pic):
+    """Sinkronkan otomatis semua referensi saat nama PT atau nama PIC diubah"""
+    if not supabase:
+        return
+    old_pt_c = (old_pt or '').strip()
+    new_pt_c = (new_pt or '').strip()
+    old_pic_c = (old_pic or '').strip()
+    new_pic_c = (new_pic or '').strip()
+
+    pt_changed = bool(old_pt_c and new_pt_c and old_pt_c != new_pt_c)
+    pic_changed = bool(old_pt_c and old_pic_c != new_pic_c)
+    if not pt_changed and not pic_changed:
+        return
+
+    # 1. Jika nama PT berubah, pindahkan riwayat meeting & foto umum ("PT Lama (Umum)" -> "PT Baru (Umum)")
+    if pt_changed:
+        old_umum = f"{old_pt_c} (Umum)"
+        new_umum = f"{new_pt_c} (Umum)"
+        try:
+            m_res = supabase.table('meetings').select('id, nama_projek').ilike('nama_projek', old_umum).execute()
+            for m in (m_res.data or []):
+                if (m.get('nama_projek') or '').strip().lower() == old_umum.lower():
+                    supabase.table('meetings').update({"nama_projek": new_umum}).eq('id', m['id']).execute()
+        except Exception as e:
+            print(f"Error rename customer umum meetings: {e}")
+
+    # 2. Sinkronkan relasi Pihak Terlibat (status_projek & dibawa_oleh) di seluruh data customer
+    try:
+        all_c = supabase.table('customers').select('id, status_projek, dibawa_oleh').execute().data or []
+        for row in all_c:
+            raw_sp = row.get('status_projek') or ''
+            changed = False
+            new_proj_entries = []
+            mediators_summary = []
+
+            if raw_sp.strip():
+                for entry in raw_sp.split('||'):
+                    parts = entry.split('::')
+                    if len(parts) > 2:
+                        # Indeks peran: 2=beneficiary, 3=funder, 4=maincon, 5=mediator, 6=applicant, 7=investor
+                        for r_idx in (2, 3, 4, 5, 6, 7):
+                            if r_idx < len(parts) and parts[r_idx].strip():
+                                vals = [x.strip() for x in parts[r_idx].split(';;') if x.strip()]
+                                updated_vals = []
+                                for v in vals:
+                                    nv = _rewrite_role_value_for_customer(v, old_pt_c, new_pt_c, old_pic_c, new_pic_c)
+                                    if nv != v:
+                                        changed = True
+                                    updated_vals.append(nv)
+                                parts[r_idx] = ';;'.join(updated_vals)
+                                if r_idx == 5:
+                                    for mv in updated_vals:
+                                        if mv and mv not in mediators_summary:
+                                            mediators_summary.append(mv)
+                        new_proj_entries.append('::'.join(parts))
+                    else:
+                        new_proj_entries.append(entry)
+
+            update_fields = {}
+            if changed:
+                update_fields['status_projek'] = '||'.join(new_proj_entries)
+                if mediators_summary:
+                    update_fields['dibawa_oleh'] = ', '.join(mediators_summary)
+
+            # Cek juga kolom legacy dibawa_oleh jika belum ikut diperbarui
+            raw_med = row.get('dibawa_oleh') or ''
+            if raw_med.strip() and 'dibawa_oleh' not in update_fields:
+                med_parts = [x.strip() for x in raw_med.split(',')]
+                new_med_parts = []
+                med_changed = False
+                for mp in med_parts:
+                    nmp = _rewrite_role_value_for_customer(mp, old_pt_c, new_pt_c, old_pic_c, new_pic_c)
+                    if nmp != mp:
+                        med_changed = True
+                    new_med_parts.append(nmp)
+                if med_changed:
+                    update_fields['dibawa_oleh'] = ', '.join(new_med_parts)
+
+            if update_fields:
+                supabase.table('customers').update(update_fields).eq('id', row['id']).execute()
+    except Exception as e:
+        print(f"Error rename customer role references: {e}")
+
 def _split_role_vals(val_str):
     if not val_str:
         return []
@@ -354,11 +460,23 @@ def master_route(path):
                     "status_kerjasama": "Aktif"
                 }
                 if customer_id:
+                    old_pt, old_pic = '', ''
+                    try:
+                        prev_res = supabase.table('customers').select('perusahaan, nama_customer').eq('id', customer_id).execute()
+                        if prev_res.data:
+                            old_pt = (prev_res.data[0].get('perusahaan') or '').strip()
+                            old_pic = (prev_res.data[0].get('nama_customer') or '').strip()
+                    except Exception:
+                        pass
+
                     supabase.table('customers').update(payload).eq('id', customer_id).execute()
+
                     renamed_list = data.get("renamed_projects") or []
                     for item in renamed_list:
                         if isinstance(item, dict):
                             rename_project_references(item.get("old"), item.get("new"))
+
+                    rename_customer_references(old_pt, perusahaan, old_pic, data.get("nama_customer"))
                 else:
                     supabase.table('customers').insert(payload).execute()
                 return jsonify({"message": "Berhasil!"}), 201
