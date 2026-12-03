@@ -140,8 +140,8 @@ def rename_customer_references(old_pt, new_pt, old_pic, new_pic):
                 for entry in raw_sp.split('||'):
                     parts = entry.split('::')
                     if len(parts) > 2:
-                        # Indeks peran: 2=beneficiary, 3=funder, 4=maincon, 5=mediator, 6=applicant, 7=investor
-                        for r_idx in (2, 3, 4, 5, 6, 7):
+                        # Indeks peran: 2=beneficiary, 3=funder, 4=maincon, 5=mediator, 6=applicant, 7=investor, 9=kuasa, 10=penyewa, 11=subcon, 12=pemakaian_bersama
+                        for r_idx in (2, 3, 4, 5, 6, 7, 9, 10, 11, 12):
                             if r_idx < len(parts) and parts[r_idx].strip():
                                 vals = [x.strip() for x in parts[r_idx].split(';;') if x.strip()]
                                 updated_vals = []
