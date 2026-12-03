@@ -725,6 +725,16 @@
             return String(momStr || '').replace(/\n?__SYNCED_ST__/g, '').trim();
         }
 
+        function extractMeetingResultOnly(momStr) {
+            const clean = stripMeetingSyncedMarker(momStr);
+            if (!clean) return '';
+            return clean
+                .split(/\r?\n/)
+                .filter(line => !/^\s*(?:👥\s*)?Hadir\s*:/i.test(line))
+                .join('\n')
+                .trim();
+        }
+
         const STATUS_OPTIONS = ['On Progress', 'Follow Up', 'Complete', 'On Hold', 'Invalid'];
 
         function getStatusMeta(statusStr) {
@@ -2608,10 +2618,11 @@
             if (!target) return;
 
             const cleanMom = stripMeetingSyncedMarker(m.mom);
-            const judulClean = (m.judul || '').trim();
-            const noteText = cleanMom
-                ? (judulClean ? `${judulClean} — ${cleanMom}` : cleanMom)
-                : (judulClean || 'Update dari Meeting');
+            const noteText = extractMeetingResultOnly(m.mom);
+            if (!noteText) {
+                alert("⚠️ Hasil meeting (MoM) masih kosong. Isi hasil meeting terlebih dahulu sebelum update ke Status Terkini.");
+                return;
+            }
 
             // Matikan tombol segera agar tidak bisa diklik dua kali
             btnEl.disabled = true;
