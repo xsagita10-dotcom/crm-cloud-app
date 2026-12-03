@@ -76,7 +76,7 @@
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-3">
                 <div>
                     <h2 class="text-xl font-bold text-gray-800">📁 Daftar Proyek & Customer Terlibat</h2>
-                    <p class="text-xs text-gray-500">Setiap proyek menampilkan seluruh pihak/customer yang terlibat (Pemilik, Beneficiary, Applicant, Funder, Investor, Main Con, Mediator).</p>
+                    <p class="text-xs text-gray-500">Setiap proyek menampilkan seluruh pihak/customer yang terlibat (Pemilik, Beneficiary, Applicant, Funder, Investor, Main Con, Sub Con, Kuasa, Penyewa, Pemakaian Bersama, Mediator).</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button onclick="triggerDailyTelegramReport(event)" class="bg-sky-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-sky-700 shadow-sm text-xs">📲 Kirim Laporan ke Telegram</button>
@@ -376,7 +376,7 @@
 
                 <div class="bg-blue-50 p-3 rounded-xl border border-blue-200">
                     <div class="flex justify-between items-center mb-2">
-                        <label class="text-xs font-bold text-blue-900">📋 Daftar Proyek (Beneficiary, Applicant, Funder, Investor, Main Con & Mediator)</label>
+                        <label class="text-xs font-bold text-blue-900">📋 Daftar Proyek (Beneficiary, Applicant, Funder, Investor, Main Con, Sub Con, Kuasa, Penyewa, Pemakaian Bersama & Mediator)</label>
                         <button type="button" onclick="addProjectRow()" class="bg-blue-600 text-white text-xs px-2.5 py-1 rounded font-bold hover:bg-blue-700">+ Tambah Proyek</button>
                     </div>
                     <div id="multi-project-container" class="space-y-3"></div>
@@ -661,6 +661,10 @@
             { key: 'funder', label: 'Funder', max: 2 },
             { key: 'investor', label: 'Investor', max: 2 },
             { key: 'maincon', label: 'Main Con', max: 2 },
+            { key: 'subcon', label: 'Sub Con', max: 2 },
+            { key: 'kuasa', label: 'Kuasa', max: 2 },
+            { key: 'penyewa', label: 'Penyewa', max: 2 },
+            { key: 'pemakaian_bersama', label: 'Pemakaian Bersama', max: 2 },
             { key: 'mediator', label: 'Mediator', max: 5 }
         ];
 
@@ -911,7 +915,11 @@
                     mediator: isLegacyFormat ? legacy.mediator : (parts[5] || ''),
                     applicant: isLegacyFormat ? '' : (parts[6] || ''),
                     investor: isLegacyFormat ? '' : (parts[7] || ''),
-                    status_terkini: isLegacyFormat ? '' : (parts[8] || '').replace(/\\n/g, '\n')
+                    status_terkini: isLegacyFormat ? '' : (parts[8] || '').replace(/\\n/g, '\n'),
+                    kuasa: isLegacyFormat ? '' : (parts[9] || ''),
+                    penyewa: isLegacyFormat ? '' : (parts[10] || ''),
+                    subcon: isLegacyFormat ? '' : (parts[11] || ''),
+                    pemakaian_bersama: isLegacyFormat ? '' : (parts[12] || '')
                 };
             });
         }
@@ -928,7 +936,11 @@
                 clean(p.mediator),
                 clean(p.applicant),
                 clean(p.investor),
-                cleanNote(p.status_terkini)
+                cleanNote(p.status_terkini),
+                clean(p.kuasa),
+                clean(p.penyewa),
+                clean(p.subcon),
+                clean(p.pemakaian_bersama)
             ].join('::');
         }
 
@@ -1014,6 +1026,10 @@
                 funder: 'bg-amber-50 text-amber-800 border-amber-200',
                 investor: 'bg-purple-50 text-purple-800 border-purple-200',
                 maincon: 'bg-orange-50 text-orange-800 border-orange-200',
+                subcon: 'bg-yellow-50 text-yellow-800 border-yellow-200',
+                kuasa: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+                penyewa: 'bg-teal-50 text-teal-800 border-teal-200',
+                pemakaian_bersama: 'bg-sky-50 text-sky-800 border-sky-200',
                 mediator: 'bg-pink-50 text-pink-800 border-pink-200'
             };
             ROLE_DEFS.forEach(rd => {
@@ -1384,7 +1400,7 @@
             const query = document.getElementById('search-input').value.toLowerCase();
             const filtered = globalCustomers.filter(c => {
                 const projs = getProjectsForCustomer(c);
-                const projText = projs.map(p => `${p.name} ${p.status} ${p.nilai} ${p.beneficiary} ${p.applicant} ${p.funder} ${p.investor} ${p.maincon} ${p.mediator}`).join(' ').toLowerCase();
+                const projText = projs.map(p => `${p.name} ${p.status} ${p.nilai} ${p.beneficiary} ${p.applicant} ${p.funder} ${p.investor} ${p.maincon} ${p.subcon || ''} ${p.kuasa || ''} ${p.penyewa || ''} ${p.pemakaian_bersama || ''} ${p.mediator}`).join(' ').toLowerCase();
                 return (c.perusahaan && c.perusahaan.toLowerCase().includes(query)) ||
                        (c.nama_customer && c.nama_customer.toLowerCase().includes(query)) ||
                        projText.includes(query);
@@ -1412,6 +1428,10 @@
                 { key: 'funder', label: 'Funder' },
                 { key: 'investor', label: 'Investor' },
                 { key: 'maincon', label: 'Main Con' },
+                { key: 'subcon', label: 'Sub Con' },
+                { key: 'kuasa', label: 'Kuasa' },
+                { key: 'penyewa', label: 'Penyewa' },
+                { key: 'pemakaian_bersama', label: 'Pemakaian Bersama' },
                 { key: 'mediator', label: 'Mediator' }
             ];
             const lines = [];
@@ -1532,7 +1552,7 @@
             const q = (document.getElementById('search-proj-input').value || '').toLowerCase();
             const allProjs = getAllProjectRecords().filter(p => {
                 if (!q) return true;
-                const combined = `${p.name} ${p.ownerName} ${p.ownerPic || ''} ${p.status} ${p.status_terkini || ''} ${p.nilai} ${p.beneficiary} ${p.applicant} ${p.funder} ${p.investor} ${p.maincon} ${p.mediator}`.toLowerCase();
+                const combined = `${p.name} ${p.ownerName} ${p.ownerPic || ''} ${p.status} ${p.status_terkini || ''} ${p.nilai} ${p.beneficiary} ${p.applicant} ${p.funder} ${p.investor} ${p.maincon} ${p.subcon || ''} ${p.kuasa || ''} ${p.penyewa || ''} ${p.pemakaian_bersama || ''} ${p.mediator}`.toLowerCase();
                 return combined.includes(q);
             });
 
@@ -1547,6 +1567,10 @@
                 { key: 'funder', label: 'Funder' },
                 { key: 'investor', label: 'Investor' },
                 { key: 'maincon', label: 'Main Con' },
+                { key: 'subcon', label: 'Sub Con' },
+                { key: 'kuasa', label: 'Kuasa' },
+                { key: 'penyewa', label: 'Penyewa' },
+                { key: 'pemakaian_bersama', label: 'Pemakaian Bersama' },
                 { key: 'mediator', label: 'Mediator' }
             ];
 
@@ -2829,6 +2853,10 @@
                         funder: getProjectRoleVal(row, 'funder'),
                         investor: getProjectRoleVal(row, 'investor'),
                         maincon: getProjectRoleVal(row, 'maincon'),
+                        subcon: getProjectRoleVal(row, 'subcon'),
+                        kuasa: getProjectRoleVal(row, 'kuasa'),
+                        penyewa: getProjectRoleVal(row, 'penyewa'),
+                        pemakaian_bersama: getProjectRoleVal(row, 'pemakaian_bersama'),
                         mediator: getProjectRoleVal(row, 'mediator'),
                         status_terkini: (row.querySelector('.proj-status-terkini')?.value || '').trim()
                     };
