@@ -355,23 +355,21 @@
                         <input type="text" id="input-perusahaan" placeholder="Contoh: PT INLA" class="w-full border p-2 rounded font-bold text-blue-700 text-sm">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-gray-600 mb-1">No. Telepon / WhatsApp</label>
-                        <input type="text" id="input-telepon" placeholder="0812..." class="w-full border p-2 rounded text-sm">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-600 mb-1">Nama Kontak Utama</label>
-                        <input type="text" id="input-nama" placeholder="Nama PIC" class="w-full border p-2 rounded text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-600 mb-1">Posisi / Jabatan</label>
-                        <input type="text" id="input-posisi" placeholder="Direktur / Manajer" class="w-full border p-2 rounded text-sm">
+                        <label class="block text-xs font-bold text-gray-600 mb-1">NPWP Perusahaan</label>
+                        <input type="text" id="input-npwp-pt" placeholder="Contoh: 01.234.567.8-901.000" class="w-full border p-2 rounded text-sm">
                     </div>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-gray-600 mb-1">Alamat Lengkap</label>
                     <textarea id="input-alamat" placeholder="Alamat kantor..." class="w-full border p-2 rounded text-sm h-14"></textarea>
+                </div>
+
+                <div class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-200">
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-xs font-bold text-emerald-900">👥 Daftar Kontak / PIC (Maksimal 5 Nama — Posisi, No. Telp, NIK & NPWP) <span id="contact-count-label" class="text-emerald-700 font-normal">(1/5)</span></label>
+                        <button type="button" id="btn-add-contact" onclick="addContactRow()" class="bg-emerald-600 text-white text-xs px-2.5 py-1 rounded font-bold hover:bg-emerald-700">+ Tambah Nama</button>
+                    </div>
+                    <div id="multi-contact-container" class="space-y-2.5"></div>
                 </div>
 
                 <div class="bg-blue-50 p-3 rounded-xl border border-blue-200">
@@ -880,6 +878,74 @@
         }
 
         // ==========================================
+        // PARSE & ENCODE NPWP PERUSAHAAN + MULTI KONTAK (MAX 5 NAMA)
+        // Alamat: "Alamat kantor||NPWP_PT:01.234..."
+        // Kontak: nama_customer = "Nama1||Nama2", posisi = "Pos1||Pos2",
+        //         no_telepon = "Telp1::NIK1::NPWP1||Telp2::NIK2::NPWP2"
+        // ==========================================
+        function parseAddressAndCompanyNpwp(rawAlamat) {
+            const raw = String(rawAlamat || '');
+            if (raw.includes('||NPWP_PT:')) {
+                const idx = raw.indexOf('||NPWP_PT:');
+                return {
+                    alamat: raw.slice(0, idx).trim(),
+                    npwp_pt: raw.slice(idx + '||NPWP_PT:'.length).trim()
+                };
+            }
+            return { alamat: raw.trim(), npwp_pt: '' };
+        }
+
+        function encodeAddressAndCompanyNpwp(alamat, npwpPt) {
+            const cleanAddr = String(alamat || '').trim().replace(/\|\|NPWP_PT:/g, ' ');
+            const cleanNpwp = String(npwpPt || '').trim().replace(/\|\|/g, '/');
+            if (!cleanNpwp) return cleanAddr;
+            return `${cleanAddr}||NPWP_PT:${cleanNpwp}`;
+        }
+
+        function parseCustomerContacts(c) {
+            if (!c) return [];
+            const names = String(c.nama_customer || '').split('||').map(s => s.trim());
+            const posList = String(c.posisi || '').split('||').map(s => s.trim());
+            const telList = String(c.no_telepon || '').split('||').map(s => s.trim());
+            const maxLen = Math.min(5, Math.max(names.length, posList.length, telList.length));
+            const contacts = [];
+            for (let i = 0; i < maxLen; i++) {
+                const nama = names[i] || '';
+                const posisi = posList[i] || '';
+                const telParts = (telList[i] || '').split('::');
+                const telepon = (telParts[0] || '').trim();
+                const nik = (telParts[1] || '').trim();
+                const npwp = (telParts[2] || '').trim();
+                if (nama || posisi || telepon || nik || npwp) {
+                    contacts.push({ nama, posisi, telepon, nik, npwp });
+                }
+            }
+            return contacts;
+        }
+
+        function encodeCustomerContacts(contacts) {
+            const cleanSimple = (v) => String(v || '').trim().replace(/\|\|/g, '/');
+            const cleanTelPart = (v) => cleanSimple(v).replace(/::/g, ':');
+            const valid = (contacts || []).slice(0, 5).filter(ct =>
+                ct.nama || ct.posisi || ct.telepon || ct.nik || ct.npwp
+            );
+            const names = valid.map(ct => cleanSimple(ct.nama));
+            const posList = valid.map(ct => cleanSimple(ct.posisi));
+            const telList = valid.map(ct => {
+                const t = cleanTelPart(ct.telepon);
+                const nk = cleanTelPart(ct.nik);
+                const np = cleanTelPart(ct.npwp);
+                if (nk || np) return `${t}::${nk}::${np}`;
+                return t;
+            });
+            return {
+                nama_customer: names.join('||'),
+                posisi: posList.join('||'),
+                no_telepon: telList.join('||')
+            };
+        }
+
+        // ==========================================
         // PARSE PROYEK (6 PERAN: BENEFICIARY, APPLICANT, FUNDER, INVESTOR, MAIN CON, MEDIATOR)
         // Format: status::nilai::beneficiary::funder::maincon::mediator::applicant::investor
         // ==========================================
@@ -963,12 +1029,16 @@
             const list = [];
             globalCustomers.forEach(c => {
                 parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh).forEach(p => {
+                    const ownerContacts = parseCustomerContacts(c);
+                    const ownerAddrInfo = parseAddressAndCompanyNpwp(c.alamat);
                     list.push({
                         ...p,
                         ownerId: c.id,
                         ownerName: c.perusahaan || 'Perusahaan',
-                        ownerPic: c.nama_customer || '',
-                        ownerPosisi: c.posisi || ''
+                        ownerNpwpPt: ownerAddrInfo.npwp_pt || '',
+                        ownerContacts: ownerContacts,
+                        ownerPic: ownerContacts.map(ct => ct.nama).filter(Boolean).join(', '),
+                        ownerPosisi: ownerContacts[0]?.posisi || ''
                     });
                 });
             });
@@ -1401,8 +1471,12 @@
             const filtered = globalCustomers.filter(c => {
                 const projs = getProjectsForCustomer(c);
                 const projText = projs.map(p => `${p.name} ${p.status} ${p.nilai} ${p.beneficiary} ${p.applicant} ${p.funder} ${p.investor} ${p.maincon} ${p.subcon || ''} ${p.kuasa || ''} ${p.penyewa || ''} ${p.pemakaian_bersama || ''} ${p.mediator}`).join(' ').toLowerCase();
+                const addrInfo = parseAddressAndCompanyNpwp(c.alamat);
+                const contactsText = parseCustomerContacts(c).map(ct => `${ct.nama} ${ct.posisi} ${ct.telepon} ${ct.nik} ${ct.npwp}`).join(' ').toLowerCase();
                 return (c.perusahaan && c.perusahaan.toLowerCase().includes(query)) ||
-                       (c.nama_customer && c.nama_customer.toLowerCase().includes(query)) ||
+                       addrInfo.npwp_pt.toLowerCase().includes(query) ||
+                       addrInfo.alamat.toLowerCase().includes(query) ||
+                       contactsText.includes(query) ||
                        projText.includes(query);
             });
             renderTable(filtered);
@@ -1458,18 +1532,30 @@
                 const projects = getProjectsForCustomer(c);
                 const safePT = (c.perusahaan || '').replace(/'/g, "\\'");
 
+                const addrInfo = parseAddressAndCompanyNpwp(c.alamat);
+                const contacts = parseCustomerContacts(c);
+
                 const companyCell = (rowspan) => `
-                    <td rowspan="${rowspan}" class="px-2 py-2 align-top max-w-[160px] border-r border-gray-100 bg-white">
-                        <button onclick="openDetailView('${c.id}', '__ALL__')" class="font-bold text-xs text-blue-600 hover:text-blue-800 hover:underline text-left leading-tight" title="Klik untuk melihat semua dokumen & proyek ${escapeAttr(c.perusahaan)}">🏢 ${c.perusahaan || '-'}</button>
-                        <span class="text-[10px] text-gray-500 block leading-tight mt-0.5 line-clamp-1" title="${escapeAttr(c.alamat)}">${c.alamat || '-'}</span>
+                    <td rowspan="${rowspan}" class="px-2 py-2 align-top max-w-[180px] border-r border-gray-100 bg-white">
+                        <button onclick="openDetailView('${c.id}', '__ALL__')" class="font-bold text-xs text-blue-600 hover:text-blue-800 hover:underline text-left leading-tight" title="Klik untuk melihat semua dokumen & proyek ${escapeAttr(c.perusahaan)}">🏢 ${escapeAttr(c.perusahaan || '-')}</button>
+                        ${addrInfo.npwp_pt ? `<span class="text-[10px] text-indigo-700 font-semibold block leading-tight mt-0.5">🧾 NPWP PT: ${escapeAttr(addrInfo.npwp_pt)}</span>` : ''}
+                        <span class="text-[10px] text-gray-500 block leading-tight mt-0.5 line-clamp-2" title="${escapeAttr(addrInfo.alamat)}">${escapeAttr(addrInfo.alamat || '-')}</span>
                     </td>`;
+
+                const contactsListHtml = contacts.length > 0
+                    ? contacts.map((ct, cIdx) => `
+                        <div class="${cIdx > 0 ? 'mt-1.5 pt-1.5 border-t border-dashed border-gray-200' : ''}">
+                            <div class="leading-tight">
+                                <span class="font-bold text-gray-800 text-[11px]">${escapeAttr(ct.nama || '-')}</span>${ct.posisi ? `<span class="text-[10px] text-gray-500"> (${escapeAttr(ct.posisi)})</span>` : ''}
+                            </div>
+                            ${ct.telepon ? `<div class="text-[10px] font-medium text-gray-600 leading-tight mt-0.5">📞 ${escapeAttr(ct.telepon)}</div>` : ''}
+                            ${(ct.nik || ct.npwp) ? `<div class="text-[9.5px] text-gray-500 leading-tight mt-0.5 space-y-0.5">${ct.nik ? `<div>🪪 NIK: ${escapeAttr(ct.nik)}</div>` : ''}${ct.npwp ? `<div>🧾 NPWP: ${escapeAttr(ct.npwp)}</div>` : ''}</div>` : ''}
+                        </div>`).join('')
+                    : '<span class="text-gray-400 text-[10px]">-</span>';
 
                 const contactCell = (rowspan) => `
                     <td rowspan="${rowspan}" class="px-2 py-2 align-top leading-tight whitespace-nowrap border-r border-gray-100 bg-white">
-                        <span class="font-bold text-gray-800 text-[11px]">${c.nama_customer || '-'}</span>
-                        ${c.posisi ? `<span class="text-[10px] text-gray-500"> (${c.posisi})</span>` : ''}
-                        <br>
-                        <span class="text-[10px] font-medium text-gray-600 inline-block mt-0.5">📞 ${c.no_telepon || '-'}</span>
+                        ${contactsListHtml}
                     </td>`;
 
                 const actionCell = (rowspan) => `
@@ -1552,7 +1638,8 @@
             const q = (document.getElementById('search-proj-input').value || '').toLowerCase();
             const allProjs = getAllProjectRecords().filter(p => {
                 if (!q) return true;
-                const combined = `${p.name} ${p.ownerName} ${p.ownerPic || ''} ${p.status} ${p.status_terkini || ''} ${p.nilai} ${p.beneficiary} ${p.applicant} ${p.funder} ${p.investor} ${p.maincon} ${p.subcon || ''} ${p.kuasa || ''} ${p.penyewa || ''} ${p.pemakaian_bersama || ''} ${p.mediator}`.toLowerCase();
+                const contactsSearch = (p.ownerContacts || []).map(ct => `${ct.nama} ${ct.posisi} ${ct.telepon} ${ct.nik} ${ct.npwp}`).join(' ');
+                const combined = `${p.name} ${p.ownerName} ${p.ownerNpwpPt || ''} ${contactsSearch} ${p.status} ${p.status_terkini || ''} ${p.nilai} ${p.beneficiary} ${p.applicant} ${p.funder} ${p.investor} ${p.maincon} ${p.subcon || ''} ${p.kuasa || ''} ${p.penyewa || ''} ${p.pemakaian_bersama || ''} ${p.mediator}`.toLowerCase();
                 return combined.includes(q);
             });
 
@@ -1602,8 +1689,11 @@
                     </td>
                     <td class="px-2.5 py-2 align-top whitespace-nowrap">
                         <button onclick="openDetailView('${p.ownerId}', '__ALL__')" class="font-bold text-xs text-gray-800 hover:text-blue-700 hover:underline text-left block leading-tight">🏢 ${escapeAttr(p.ownerName)}</button>
-                        <div class="mt-1 text-[11px] text-gray-700 leading-tight">
-                            <span class="font-semibold">👤 ${escapeAttr(p.ownerPic || '-')}</span>${p.ownerPosisi ? `<span class="text-[10px] text-gray-500"> (${escapeAttr(p.ownerPosisi)})</span>` : ''}
+                        ${p.ownerNpwpPt ? `<div class="text-[9.5px] text-indigo-700 font-medium leading-tight mt-0.5">🧾 ${escapeAttr(p.ownerNpwpPt)}</div>` : ''}
+                        <div class="mt-1 space-y-0.5 text-[11px] text-gray-700 leading-tight">
+                            ${(p.ownerContacts && p.ownerContacts.length > 0)
+                                ? p.ownerContacts.map(ct => `<div><span class="font-semibold">👤 ${escapeAttr(ct.nama || '-')}</span>${ct.posisi ? `<span class="text-[10px] text-gray-500"> (${escapeAttr(ct.posisi)})</span>` : ''}</div>`).join('')
+                                : '<div class="text-gray-400 text-[10px]">-</div>'}
                         </div>
                     </td>
                     <td class="px-2.5 py-2 align-top whitespace-nowrap">
@@ -2660,12 +2750,20 @@
             let options = `<option value="">-- Pilih ${label} --</option>`;
             let found = false;
             globalCustomers.forEach(c => {
-                const optLabel = `${c.perusahaan} (${c.nama_customer || 'PIC'})`;
-                if (selectedVal && (selectedVal === optLabel || selectedVal === c.perusahaan)) {
-                    options += `<option value="${escapeAttr(optLabel)}" selected>${escapeAttr(optLabel)}</option>`;
-                    found = true;
+                const contacts = parseCustomerContacts(c).filter(ct => ct.nama);
+                if (contacts.length > 0) {
+                    contacts.forEach((ct, idx) => {
+                        const optVal = `${c.perusahaan} (${ct.nama})`;
+                        const optText = `${c.perusahaan} — ${ct.nama}${ct.posisi ? ' (' + ct.posisi + ')' : ''}`;
+                        const isMatch = Boolean(selectedVal && !found && (selectedVal === optVal || (idx === 0 && selectedVal === c.perusahaan)));
+                        if (isMatch) found = true;
+                        options += `<option value="${escapeAttr(optVal)}" ${isMatch ? 'selected' : ''}>${escapeAttr(optText)}</option>`;
+                    });
                 } else {
-                    options += `<option value="${escapeAttr(optLabel)}">${escapeAttr(optLabel)}</option>`;
+                    const optVal = `${c.perusahaan} (PIC)`;
+                    const isMatch = Boolean(selectedVal && !found && (selectedVal === optVal || selectedVal === c.perusahaan));
+                    if (isMatch) found = true;
+                    options += `<option value="${escapeAttr(optVal)}" ${isMatch ? 'selected' : ''}>${escapeAttr(optVal)}</option>`;
                 }
             });
             const isCustom = Boolean(selectedVal && !found);
@@ -2797,14 +2895,76 @@
             container.appendChild(div);
         }
 
+        function updateContactRowsState() {
+            const container = document.getElementById('multi-contact-container');
+            const rows = container.querySelectorAll('.contact-row');
+            const count = rows.length;
+            const lbl = document.getElementById('contact-count-label');
+            if (lbl) lbl.innerText = `(${count}/5)`;
+            const addBtn = document.getElementById('btn-add-contact');
+            if (addBtn) addBtn.classList.toggle('hidden', count >= 5);
+            rows.forEach((row, idx) => {
+                const titleEl = row.querySelector('.contact-row-num');
+                if (titleEl) titleEl.innerText = `👤 Kontak #${idx + 1}`;
+                const rmBtn = row.querySelector('.contact-remove-btn');
+                if (rmBtn) rmBtn.classList.toggle('hidden', count <= 1);
+            });
+        }
+
+        function addContactRow(ct = {}) {
+            const container = document.getElementById('multi-contact-container');
+            if (container.querySelectorAll('.contact-row').length >= 5) return;
+            const div = document.createElement('div');
+            div.className = "contact-row bg-white p-2.5 rounded-lg border border-emerald-200 shadow-sm space-y-2";
+            div.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <span class="contact-row-num text-[11px] font-bold text-emerald-800">👤 Kontak</span>
+                    <button type="button" onclick="removeContactRow(this)" class="contact-remove-btn text-red-500 hover:text-red-700 font-bold text-xs px-1.5 py-0.5 rounded bg-red-50 border border-red-200">Hapus</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 mb-0.5">Nama Kontak</label>
+                        <input type="text" placeholder="Nama PIC" value="${escapeAttr(ct.nama || '')}" class="c-nama w-full border p-1.5 rounded text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 mb-0.5">Posisi / Jabatan</label>
+                        <input type="text" placeholder="Direktur / Manajer" value="${escapeAttr(ct.posisi || '')}" class="c-posisi w-full border p-1.5 rounded text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 mb-0.5">No. Telepon / WA</label>
+                        <input type="text" placeholder="0812..." value="${escapeAttr(ct.telepon || '')}" class="c-telepon w-full border p-1.5 rounded text-xs">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 mb-0.5">NIK (KTP)</label>
+                        <input type="text" placeholder="16 digit NIK..." value="${escapeAttr(ct.nik || '')}" class="c-nik w-full border p-1.5 rounded text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 mb-0.5">NPWP Pribadi</label>
+                        <input type="text" placeholder="NPWP kontak..." value="${escapeAttr(ct.npwp || '')}" class="c-npwp w-full border p-1.5 rounded text-xs">
+                    </div>
+                </div>
+            `;
+            container.appendChild(div);
+            updateContactRowsState();
+        }
+
+        function removeContactRow(btnEl) {
+            const container = document.getElementById('multi-contact-container');
+            if (container.querySelectorAll('.contact-row').length <= 1) return;
+            btnEl.closest('.contact-row').remove();
+            updateContactRowsState();
+        }
+
         function openAddCustomer() {
             document.getElementById('customer-modal-title').innerText = "Tambah Pelanggan Baru";
             document.getElementById('input-customer-id').value = "";
             document.getElementById('input-perusahaan').value = "";
-            document.getElementById('input-nama').value = "";
-            document.getElementById('input-posisi').value = "";
-            document.getElementById('input-telepon').value = "";
+            document.getElementById('input-npwp-pt').value = "";
             document.getElementById('input-alamat').value = "";
+            document.getElementById('multi-contact-container').innerHTML = "";
+            addContactRow({});
             document.getElementById('multi-project-container').innerHTML = "";
             addProjectRow({ status: 'On Progress' });
             toggleModal(true, 'add-modal');
@@ -2812,13 +2972,21 @@
 
         function openEditCustomer(idx) {
             const c = globalCustomers[idx];
+            const addrInfo = parseAddressAndCompanyNpwp(c.alamat);
             document.getElementById('customer-modal-title').innerText = "Edit Pelanggan & Proyek";
             document.getElementById('input-customer-id').value = c.id;
             document.getElementById('input-perusahaan').value = c.perusahaan || '';
-            document.getElementById('input-nama').value = c.nama_customer || '';
-            document.getElementById('input-posisi').value = c.posisi || '';
-            document.getElementById('input-telepon').value = c.no_telepon || '';
-            document.getElementById('input-alamat').value = c.alamat || '';
+            document.getElementById('input-npwp-pt').value = addrInfo.npwp_pt || '';
+            document.getElementById('input-alamat').value = addrInfo.alamat || '';
+
+            const contactContainer = document.getElementById('multi-contact-container');
+            contactContainer.innerHTML = "";
+            const contacts = parseCustomerContacts(c);
+            if (contacts.length === 0) {
+                addContactRow({});
+            } else {
+                contacts.forEach(ct => addContactRow(ct));
+            }
 
             const container = document.getElementById('multi-project-container');
             container.innerHTML = "";
@@ -2835,6 +3003,22 @@
 
         async function saveCustomer(e) {
             e.target.disabled = true; e.target.innerText = "Menyimpan...";
+            const contactsArr = [];
+            document.querySelectorAll('#multi-contact-container .contact-row').forEach(row => {
+                contactsArr.push({
+                    nama: row.querySelector('.c-nama').value.trim(),
+                    posisi: row.querySelector('.c-posisi').value.trim(),
+                    telepon: row.querySelector('.c-telepon').value.trim(),
+                    nik: row.querySelector('.c-nik').value.trim(),
+                    npwp: row.querySelector('.c-npwp').value.trim()
+                });
+            });
+            const encodedContacts = encodeCustomerContacts(contactsArr);
+            const encodedAlamat = encodeAddressAndCompanyNpwp(
+                document.getElementById('input-alamat').value,
+                document.getElementById('input-npwp-pt').value
+            );
+
             const projNames = [];
             const projStatuses = [];
             const mediatorsSummary = [];
@@ -2869,10 +3053,10 @@
             const payload = {
                 id: document.getElementById('input-customer-id').value,
                 perusahaan: document.getElementById('input-perusahaan').value, 
-                nama_customer: document.getElementById('input-nama').value,
-                posisi: document.getElementById('input-posisi').value, 
-                no_telepon: document.getElementById('input-telepon').value,
-                alamat: document.getElementById('input-alamat').value, 
+                nama_customer: encodedContacts.nama_customer,
+                posisi: encodedContacts.posisi, 
+                no_telepon: encodedContacts.no_telepon,
+                alamat: encodedAlamat, 
                 nama_projek: projNames.join('||'),
                 status_projek: projStatuses.join('||'), 
                 dibawa_oleh: mediatorsSummary.join(', '),
