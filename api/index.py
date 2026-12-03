@@ -79,22 +79,34 @@ def rename_project_references(old_name, new_name):
         print(f"Error rename documents: {e}")
 
 def _rewrite_role_value_for_customer(val, old_pt, new_pt, old_pic, new_pic):
-    """Perbarui teks pihak terlibat saat nama PT atau nama PIC customer berubah"""
+    """Perbarui teks pihak terlibat saat nama PT atau salah satu dari hingga 5 nama PIC berubah"""
     v = (val or '').strip()
     if not v or not old_pt:
         return v
     v_low = v.lower()
     old_pt_low = old_pt.lower()
-    old_pic_clean = (old_pic or 'PIC').strip()
-    new_pic_clean = (new_pic or 'PIC').strip()
-    old_exact_label = f"{old_pt} ({old_pic_clean})".lower()
-    new_exact_label = f"{new_pt} ({new_pic_clean})"
 
-    # Kasus 1: Cocok persis "PT Lama (PIC Lama)" atau "PT Lama"
-    if v_low == old_exact_label or v_low == old_pt_low:
-        return new_exact_label
+    old_pics = [p.strip() for p in (old_pic or '').split('||')]
+    new_pics = [p.strip() for p in (new_pic or '').split('||')]
+    primary_new_pic = next((p for p in new_pics if p), 'PIC')
 
-    # Kasus 2: Nama PT berubah, dan value berbentuk "PT Lama (Nama Lain)"
+    # Kasus 1: Cocok persis "PT Lama"
+    if v_low == old_pt_low:
+        return f"{new_pt} ({primary_new_pic})"
+
+    # Kasus 2: Cocok dengan salah satu dari 5 kontak "PT Lama (PIC ke-i Lama)"
+    max_len = max(len(old_pics), len(new_pics))
+    for i in range(max_len):
+        op = old_pics[i] if i < len(old_pics) else ''
+        np = new_pics[i] if i < len(new_pics) else ''
+        if op and v_low == f"{old_pt} ({op})".lower():
+            return f"{new_pt} ({np or primary_new_pic})"
+
+    # Kasus 3: Cocok dengan fallback "PT Lama (PIC)"
+    if v_low == f"{old_pt} (PIC)".lower():
+        return f"{new_pt} ({primary_new_pic})"
+
+    # Kasus 4: Nama PT berubah, dan value berbentuk "PT Lama (Nama Lain)"
     if old_pt != new_pt and v_low.startswith(old_pt_low + ' ('):
         suffix = v[len(old_pt):]
         return f"{new_pt}{suffix}"
@@ -205,7 +217,8 @@ def build_daily_project_report_chunks():
     items = []
     for c in customers:
         pt = (c.get('perusahaan') or '-').strip()
-        nama_pic = (c.get('nama_customer') or '-').strip()
+        raw_pics = [p.strip() for p in (c.get('nama_customer') or '').split('||') if p.strip()]
+        nama_pic = ', '.join(raw_pics) if raw_pics else '-'
         raw_names = c.get('nama_projek') or ''
         if not raw_names.strip():
             continue
