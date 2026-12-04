@@ -261,11 +261,6 @@ def build_daily_project_report_chunks():
 
     items = []
     for c in customers:
-        raw_pt = (c.get('perusahaan') or '-').strip()
-        is_no_owner = (raw_pt == NO_OWNER_COMPANY)
-        pt = 'Belum Ada Pemilik' if is_no_owner else raw_pt
-        raw_pics = [p.strip() for p in (c.get('nama_customer') or '').split('||') if p.strip()]
-        nama_pic = '-' if is_no_owner else (', '.join(raw_pics) if raw_pics else '-')
         raw_names = c.get('nama_projek') or ''
         if not raw_names.strip():
             continue
@@ -280,7 +275,6 @@ def build_daily_project_report_chunks():
             status = (parts[0] if len(parts) > 0 and parts[0] else 'On Progress').strip()
             if status.lower() not in ('follow up', 'followup', 'follow-up'):
                 continue
-            nilai = parts[1].strip() if len(parts) > 1 else ''
             raw_terkini = '' if is_legacy else (parts[8].strip() if len(parts) > 8 else '')
             status_terkini = ''
             if raw_terkini:
@@ -296,10 +290,7 @@ def build_daily_project_report_chunks():
                         status_terkini = latest.replace('\\n', '\n').strip()
 
             lines = [f"*{len(items) + 1}. {_escape_md(name)}*"]
-            lines.append(f"- Status Terkini: {_escape_md(status_terkini) if status_terkini else '-'}")
-            lines.append(f"- {_escape_md(pt)}")
-            lines.append(f"- {_escape_md(nama_pic)}")
-            lines.append(f"- {_escape_md(nilai) if nilai else '-'}")
+            lines.append(f"{_escape_md(status_terkini) if status_terkini else '-'}")
 
             items.append("\n".join(lines))
 
