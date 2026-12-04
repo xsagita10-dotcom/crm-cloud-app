@@ -80,6 +80,7 @@
                 <div class="flex flex-wrap gap-2">
                     <button onclick="openAddProjectModal()" class="bg-green-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-green-700 shadow-sm text-xs">+ Tambah Proyek</button>
                     <button onclick="triggerDailyTelegramReport(event)" class="bg-sky-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-sky-700 shadow-sm text-xs">📲 Kirim Laporan ke Telegram</button>
+                    <button onclick="shareFollowUpReportToWhatsApp()" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-emerald-700 shadow-sm text-xs">💬 Kirim ke WhatsApp</button>
                     <button onclick="openGlobalAddMeeting()" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-blue-700 shadow-sm text-xs">📝 Riwayat Meeting</button>
                 </div>
             </div>
@@ -1953,6 +1954,44 @@
             }
             btn.disabled = false;
             btn.innerText = origText;
+        }
+
+        async function shareFollowUpReportToWhatsApp() {
+            if (globalCustomers.length === 0) {
+                try {
+                    const res = await fetch('/api/index.py');
+                    globalCustomers = await res.json();
+                } catch (e) {
+                    alert("❌ Gagal memuat data proyek.");
+                    return;
+                }
+            }
+
+            const followUpProjs = getAllProjectRecords().filter(p => getStatusMeta(p.status).value === 'Follow Up');
+            if (followUpProjs.length === 0) {
+                alert("Tidak ada proyek berstatus Follow Up saat ini.");
+                return;
+            }
+
+            const cleanWa = (txt) => String(txt || '').replace(/\*/g, '').trim();
+            const now = new Date();
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const pad = (n) => String(n).padStart(2, '0');
+            const tglStr = `${pad(now.getDate())} ${months[now.getMonth()]} ${now.getFullYear()}, ${pad(now.getHours())}:${pad(now.getMinutes())} WIB`;
+
+            const blocks = followUpProjs.map((p, idx) => {
+                const hist = parseStatusHistory(p.status_terkini);
+                const latest = hist[0] || null;
+                let stText = '-';
+                if (latest && latest.text) {
+                    stText = latest.date ? `${latest.text} (${latest.date})` : latest.text;
+                }
+                return `*${idx + 1}. ${cleanWa(p.name)}*\n${cleanWa(stText)}`;
+            });
+
+            const header = `📊 *Laporan Harian Proyek Follow Up — Cloud CRM*\n📅 ${tglStr}\nTotal Proyek Follow Up: *${followUpProjs.length}*\n\n`;
+            const fullMsg = header + blocks.join('\n\n');
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(fullMsg)}`, '_blank');
         }
 
         function populateEpOwnerSelect(selectedOwnerId = NO_OWNER_KEY) {
