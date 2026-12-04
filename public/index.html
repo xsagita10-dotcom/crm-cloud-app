@@ -79,6 +79,7 @@
                     <p class="text-xs text-gray-500">Setiap proyek menampilkan seluruh pihak/customer yang terlibat (Pemilik, Beneficiary, Applicant, Funder, Investor, Main Con, Sub Con, Kuasa, Penyewa, Pemakaian Bersama, Mediator).</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
+                    <button onclick="openAddProjectModal()" class="bg-green-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-green-700 shadow-sm text-xs">+ Tambah Proyek</button>
                     <button onclick="triggerDailyTelegramReport(event)" class="bg-sky-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-sky-700 shadow-sm text-xs">📲 Kirim Laporan ke Telegram</button>
                     <button onclick="openGlobalAddMeeting()" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-blue-700 shadow-sm text-xs">📝 + Tambah Meeting / Proyek Baru</button>
                 </div>
@@ -387,23 +388,27 @@
         </div>
     </div>
 
-    <!-- MODAL EDIT PROYEK LANGSUNG DARI HALAMAN PROYEK -->
+    <!-- MODAL TAMBAH / EDIT PROYEK LANGSUNG DARI HALAMAN PROYEK -->
     <div id="edit-project-modal" class="hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50 overflow-y-auto">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border-t-8 border-amber-500 my-8">
             <div class="p-4 border-b flex justify-between items-center bg-gray-50">
                 <div>
-                    <h3 class="text-base font-bold text-gray-800">✏️ Edit Detail Proyek</h3>
-                    <p class="text-[11px] text-gray-500" id="ep-owner-label">Pemilik Proyek: -</p>
+                    <h3 class="text-base font-bold text-gray-800" id="ep-modal-title">✏️ Edit Detail Proyek</h3>
+                    <p class="text-[11px] text-gray-500" id="ep-owner-label">Pemilik Proyek dapat dikosongkan dulu dan diisi nanti.</p>
                 </div>
                 <button onclick="toggleModal(false, 'edit-project-modal')" class="text-gray-500 hover:text-red-500 font-bold text-2xl">&times;</button>
             </div>
             <div class="p-5 space-y-3 max-h-[75vh] overflow-y-auto">
                 <input type="hidden" id="ep-owner-id">
                 <input type="hidden" id="ep-original-name">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">🏢 Pemilik Proyek (Opsional — Bisa Kosong Dulu)</label>
+                    <select id="ep-owner-select" class="w-full border p-2 rounded bg-white text-xs font-bold text-gray-800"></select>
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="sm:col-span-1">
                         <label class="block text-xs font-bold text-gray-600 mb-1">Nama Proyek</label>
-                        <input type="text" id="ep-name" class="w-full border p-2 rounded font-bold text-gray-800 text-sm">
+                        <input type="text" id="ep-name" placeholder="Cth: Proyek Jalan Tol X" class="w-full border p-2 rounded font-bold text-gray-800 text-sm">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-gray-600 mb-1">Nilai Projek</label>
@@ -414,7 +419,7 @@
                         <select id="ep-status" onchange="const m = getStatusMeta(this.value); this.className = 'w-full border p-2 rounded text-sm font-bold ' + m.select;" class="w-full border p-2 rounded text-sm font-bold"></select>
                     </div>
                 </div>
-                <div class="bg-emerald-50/70 p-2.5 rounded-xl border border-emerald-200 flex items-center justify-between gap-2">
+                <div id="ep-status-terkini-box" class="bg-emerald-50/70 p-2.5 rounded-xl border border-emerald-200 flex items-center justify-between gap-2">
                     <input type="hidden" id="ep-status-terkini">
                     <div class="min-w-0 flex-1">
                         <span class="block text-[10px] font-bold text-emerald-900">📝 Status Terkini (Mode History)</span>
@@ -429,7 +434,7 @@
             </div>
             <div class="p-4 border-t bg-gray-50 flex justify-end gap-2">
                 <button onclick="toggleModal(false, 'edit-project-modal')" class="px-4 py-1.5 bg-gray-200 text-gray-700 rounded-lg font-bold text-xs">Batal</button>
-                <button onclick="saveEditedProject(event)" class="px-5 py-1.5 bg-amber-500 text-white rounded-lg font-bold hover:bg-amber-600 shadow text-xs">Simpan Perubahan</button>
+                <button id="ep-save-btn" onclick="saveEditedProject(event)" class="px-5 py-1.5 bg-amber-500 text-white rounded-lg font-bold hover:bg-amber-600 shadow text-xs">Simpan Perubahan</button>
             </div>
         </div>
     </div>
@@ -511,7 +516,7 @@
                     <p class="text-xs font-bold text-emerald-900">✨ Buat Proyek Baru Langsung dari Meeting</p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div>
-                            <label class="block text-[10px] font-bold text-emerald-800 mb-0.5">Customer Pemilik / Utama</label>
+                            <label class="block text-[10px] font-bold text-emerald-800 mb-0.5">Customer Pemilik (Opsional — Bisa Kosong Dulu)</label>
                             <select id="meet-new-proj-owner" class="w-full border p-1.5 rounded bg-white text-xs font-bold"></select>
                         </div>
                         <div>
@@ -665,6 +670,21 @@
             { key: 'pemakaian_bersama', label: 'Pemakaian Bersama', max: 2 },
             { key: 'mediator', label: 'Mediator', max: 5 }
         ];
+
+        const NO_OWNER_KEY = '__NO_OWNER__';
+
+        function isNoOwnerCustomer(c) {
+            return Boolean(c && String(c.perusahaan || '').trim() === NO_OWNER_KEY);
+        }
+
+        function getRealCustomers() {
+            return globalCustomers.filter(c => !isNoOwnerCustomer(c));
+        }
+
+        function getDisplayCompanyName(c) {
+            if (!c || isNoOwnerCustomer(c)) return 'Belum Ada Pemilik';
+            return c.perusahaan || 'Perusahaan';
+        }
 
         function splitRoleValues(valStr) {
             if (!valStr) return [];
@@ -1024,7 +1044,7 @@
         // RELASI OTOMATIS CUSTOMER <-> PROYEK
         // ==========================================
         function matchesCustomer(roleVal, cust) {
-            if (!roleVal || !cust || !cust.perusahaan) return false;
+            if (!roleVal || !cust || !cust.perusahaan || isNoOwnerCustomer(cust)) return false;
             const rv = roleVal.trim().toLowerCase();
             const pt = cust.perusahaan.trim().toLowerCase();
             return rv === pt || rv.startsWith(pt + ' (');
@@ -1032,19 +1052,21 @@
 
         function findCustomerByRoleVal(roleVal) {
             if (!roleVal) return null;
-            return globalCustomers.find(c => matchesCustomer(roleVal, c)) || null;
+            return getRealCustomers().find(c => matchesCustomer(roleVal, c)) || null;
         }
 
         function getAllProjectRecords() {
             const list = [];
             globalCustomers.forEach(c => {
+                const unassigned = isNoOwnerCustomer(c);
                 parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh).forEach(p => {
-                    const ownerContacts = parseCustomerContacts(c);
-                    const ownerAddrInfo = parseAddressAndCompanyNpwp(c.alamat);
+                    const ownerContacts = unassigned ? [] : parseCustomerContacts(c);
+                    const ownerAddrInfo = unassigned ? { alamat: '', npwp_pt: '' } : parseAddressAndCompanyNpwp(c.alamat);
                     list.push({
                         ...p,
                         ownerId: c.id,
-                        ownerName: c.perusahaan || 'Perusahaan',
+                        isUnassignedOwner: unassigned,
+                        ownerName: unassigned ? 'Belum Ada Pemilik' : (c.perusahaan || 'Perusahaan'),
                         ownerNpwpPt: ownerAddrInfo.npwp_pt || '',
                         ownerContacts: ownerContacts,
                         ownerPic: ownerContacts.map(ct => ct.nama).filter(Boolean).join(', '),
@@ -1057,13 +1079,16 @@
 
         // Ambil semua proyek milik customer ini + proyek customer lain di mana customer ini terlibat
         function getProjectsForCustomer(cust) {
+            const custUnassigned = isNoOwnerCustomer(cust);
             const ownProjs = parseProjects(cust.nama_projek, cust.status_projek, cust.dibawa_oleh).map(p => ({
                 ...p,
                 ownerId: cust.id,
-                ownerName: cust.perusahaan || '-',
+                ownerName: custUnassigned ? 'Belum Ada Pemilik' : (cust.perusahaan || '-'),
                 isOwner: true,
-                rolesInProject: ['Pemilik']
+                rolesInProject: [custUnassigned ? 'Tanpa Pemilik' : 'Pemilik']
             }));
+
+            if (custUnassigned) return ownProjs;
 
             const seenLower = new Set(ownProjs.map(p => p.name.toLowerCase()));
             const relatedProjs = [];
@@ -1081,7 +1106,7 @@
                         relatedProjs.push({
                             ...p,
                             ownerId: other.id,
-                            ownerName: other.perusahaan || '-',
+                            ownerName: isNoOwnerCustomer(other) ? 'Belum Ada Pemilik' : (other.perusahaan || '-'),
                             isOwner: false,
                             rolesInProject: matchedRoles
                         });
@@ -1097,7 +1122,7 @@
             if (!projRecord) return [];
             const parties = [];
             const ownerCust = globalCustomers.find(c => String(c.id) === String(projRecord.ownerId));
-            if (ownerCust) {
+            if (ownerCust && !isNoOwnerCustomer(ownerCust)) {
                 parties.push({ role: 'Pemilik', label: ownerCust.perusahaan, customerId: ownerCust.id, badgeClass: 'bg-blue-100 text-blue-800 border-blue-200' });
             }
             const roleColors = {
@@ -1273,11 +1298,15 @@
         function getAllProjectsList() {
             const list = [];
             globalCustomers.forEach(c => {
+                const unassigned = isNoOwnerCustomer(c);
+                const compLabel = unassigned ? 'Belum Ada Pemilik' : c.perusahaan;
                 const projs = parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh);
                 if (projs.length === 0) {
-                    list.push({ project: c.perusahaan + ' (Umum)', status: 'Aktif', nilai: '', company: c.perusahaan, customerId: c.id });
+                    if (!unassigned) {
+                        list.push({ project: c.perusahaan + ' (Umum)', status: 'Aktif', nilai: '', company: compLabel, customerId: c.id });
+                    }
                 } else {
-                    projs.forEach(p => list.push({ project: p.name, status: p.status, nilai: p.nilai, company: c.perusahaan, customerId: c.id }));
+                    projs.forEach(p => list.push({ project: p.name, status: p.status, nilai: p.nilai, company: compLabel, customerId: c.id }));
                 }
             });
             return list;
@@ -1294,11 +1323,15 @@
 
             let html = '';
             listToUse.forEach(c => {
-                html += `<optgroup label="🏢 ${escapeAttr(c.perusahaan)}">`;
-                const isGenSel = (normSelected === 'Umum' && (!filterCustId || String(c.id) === String(filterCustId))) ? 'selected' : '';
-                html += `<option value="${c.id}||Umum" ${isGenSel}>🏢 ${c.perusahaan} — Dokumen Umum Perusahaan (Tanpa Proyek)</option>`;
-                
+                const unassigned = isNoOwnerCustomer(c);
                 const projs = getProjectsForCustomer(c);
+                if (unassigned && projs.length === 0) return;
+
+                html += `<optgroup label="${unassigned ? '⏳ Proyek Belum Ada Pemilik' : '🏢 ' + escapeAttr(c.perusahaan)}">`;
+                if (!unassigned) {
+                    const isGenSel = (normSelected === 'Umum' && (!filterCustId || String(c.id) === String(filterCustId))) ? 'selected' : '';
+                    html += `<option value="${c.id}||Umum" ${isGenSel}>🏢 ${c.perusahaan} — Dokumen Umum Perusahaan (Tanpa Proyek)</option>`;
+                }
                 projs.forEach(p => {
                     const isProjSel = (normSelected === p.name && (!filterCustId || String(c.id) === String(filterCustId))) ? 'selected' : '';
                     html += `<option value="${p.ownerId}||${escapeAttr(p.name)}" ${isProjSel}>📁 Proyek: ${p.name} (${p.ownerName})</option>`;
@@ -1328,10 +1361,15 @@
                 hiddenProj.value = "";
                 let html = '';
                 globalCustomers.forEach(c => {
-                    html += `<optgroup label="🏢 ${escapeAttr(c.perusahaan)}">`;
-                    html += `<option value="${escapeAttr(c.perusahaan)} (Umum)">🏢 ${c.perusahaan} (Umum)</option>`;
-                    parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh).forEach(p => {
-                        html += `<option value="${escapeAttr(p.name)}">📁 Proyek: ${p.name} (${c.perusahaan})</option>`;
+                    const unassigned = isNoOwnerCustomer(c);
+                    const projs = parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh);
+                    if (unassigned && projs.length === 0) return;
+                    html += `<optgroup label="${unassigned ? '⏳ Proyek Belum Ada Pemilik' : '🏢 ' + escapeAttr(c.perusahaan)}">`;
+                    if (!unassigned) {
+                        html += `<option value="${escapeAttr(c.perusahaan)} (Umum)">🏢 ${c.perusahaan} (Umum)</option>`;
+                    }
+                    projs.forEach(p => {
+                        html += `<option value="${escapeAttr(p.name)}">📁 Proyek: ${p.name} (${unassigned ? 'Belum Ada Pemilik' : c.perusahaan})</option>`;
                     });
                     html += `</optgroup>`;
                 });
@@ -1478,7 +1516,7 @@
         // ==========================================
         function filterCustomers() {
             const query = document.getElementById('search-input').value.toLowerCase();
-            const filtered = globalCustomers.filter(c => {
+            const filtered = getRealCustomers().filter(c => {
                 const projs = getProjectsForCustomer(c);
                 const projText = projs.map(p => `${p.name} ${p.status} ${p.nilai} ${p.beneficiary} ${p.applicant} ${p.funder} ${p.investor} ${p.maincon} ${p.subcon || ''} ${p.kuasa || ''} ${p.penyewa || ''} ${p.pemakaian_bersama || ''} ${p.mediator}`).join(' ').toLowerCase();
                 const addrInfo = parseAddressAndCompanyNpwp(c.alamat);
@@ -1498,7 +1536,7 @@
             try {
                 const res = await fetch('/api/index.py');
                 globalCustomers = await res.json();
-                renderTable(globalCustomers);
+                renderTable(getRealCustomers());
                 if (!document.getElementById('section-projects').classList.contains('hidden')) {
                     renderProjectsPage();
                 }
@@ -1698,13 +1736,15 @@
                         <button onclick="openDetailView('${p.ownerId}', '${safeProjName}')" class="font-bold text-xs text-blue-700 hover:underline text-left">📁 ${escapeAttr(p.name)}</button>
                     </td>
                     <td class="px-2.5 py-2 align-top whitespace-nowrap">
-                        <button onclick="openDetailView('${p.ownerId}', '__ALL__')" class="font-bold text-xs text-gray-800 hover:text-blue-700 hover:underline text-left block leading-tight">🏢 ${escapeAttr(p.ownerName)}</button>
-                        ${p.ownerNpwpPt ? `<div class="text-[9.5px] text-indigo-700 font-medium leading-tight mt-0.5">🧾 ${escapeAttr(p.ownerNpwpPt)}</div>` : ''}
-                        <div class="mt-1 space-y-0.5 text-[11px] text-gray-700 leading-tight">
-                            ${(p.ownerContacts && p.ownerContacts.length > 0)
-                                ? p.ownerContacts.map(ct => `<div><span class="font-semibold">👤 ${escapeAttr(ct.nama || '-')}</span>${ct.posisi ? `<span class="text-[10px] text-gray-500"> (${escapeAttr(ct.posisi)})</span>` : ''}</div>`).join('')
-                                : '<div class="text-gray-400 text-[10px]">-</div>'}
-                        </div>
+                        ${p.isUnassignedOwner
+                            ? `<button onclick="openEditProjectModal('${p.ownerId}', '${safeProjName}')" class="inline-flex items-center gap-1 text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 px-2 py-0.5 rounded hover:bg-amber-100" title="Klik untuk memilih Pemilik Proyek">⏳ Belum Ada Pemilik</button>`
+                            : `<button onclick="openDetailView('${p.ownerId}', '__ALL__')" class="font-bold text-xs text-gray-800 hover:text-blue-700 hover:underline text-left block leading-tight">🏢 ${escapeAttr(p.ownerName)}</button>
+                               ${p.ownerNpwpPt ? `<div class="text-[9.5px] text-indigo-700 font-medium leading-tight mt-0.5">🧾 ${escapeAttr(p.ownerNpwpPt)}</div>` : ''}
+                               <div class="mt-1 space-y-0.5 text-[11px] text-gray-700 leading-tight">
+                                   ${(p.ownerContacts && p.ownerContacts.length > 0)
+                                       ? p.ownerContacts.map(ct => `<div><span class="font-semibold">👤 ${escapeAttr(ct.nama || '-')}</span>${ct.posisi ? `<span class="text-[10px] text-gray-500"> (${escapeAttr(ct.posisi)})</span>` : ''}</div>`).join('')
+                                       : '<div class="text-gray-400 text-[10px]">-</div>'}
+                               </div>`}
                     </td>
                     <td class="px-2.5 py-2 align-top whitespace-nowrap">
                         ${p.nilai ? `<span class="text-[11px] bg-emerald-50 text-emerald-700 font-bold rounded px-1.5 py-0.5 border border-emerald-200 inline-block">${escapeAttr(p.nilai)}</span>` : '<span class="text-gray-400 text-[10px]">-</span>'}
@@ -1916,6 +1956,43 @@
             btn.innerText = origText;
         }
 
+        function populateEpOwnerSelect(selectedOwnerId = NO_OWNER_KEY) {
+            const sel = document.getElementById('ep-owner-select');
+            const realCusts = getRealCustomers();
+            let opts = `<option value="${NO_OWNER_KEY}" ${(!selectedOwnerId || selectedOwnerId === NO_OWNER_KEY) ? 'selected' : ''}>⏳ — Kosong Dulu (Belum Ada Pemilik) —</option>`;
+            realCusts.forEach(c => {
+                const isSel = String(c.id) === String(selectedOwnerId);
+                opts += `<option value="${c.id}" ${isSel ? 'selected' : ''}>🏢 ${escapeAttr(c.perusahaan)}</option>`;
+            });
+            sel.innerHTML = opts;
+        }
+
+        function openAddProjectModal() {
+            document.getElementById('ep-modal-title').innerText = "➕ Tambah Proyek Baru";
+            document.getElementById('ep-owner-label').innerText = "Pemilik proyek boleh dikosongkan dulu dan diisi nanti.";
+            document.getElementById('ep-save-btn').innerText = "Simpan Proyek Baru";
+            document.getElementById('ep-owner-id').value = "";
+            document.getElementById('ep-original-name').value = "";
+            populateEpOwnerSelect(NO_OWNER_KEY);
+
+            document.getElementById('ep-name').value = "";
+            document.getElementById('ep-nilai').value = "";
+            document.getElementById('ep-status-terkini').value = "";
+            document.getElementById('ep-status-terkini-box').classList.add('hidden');
+
+            const stSel = document.getElementById('ep-status');
+            stSel.innerHTML = buildStatusOptionsHtml('On Progress');
+            const stMeta = getStatusMeta('On Progress');
+            stSel.value = stMeta.value;
+            stSel.className = 'w-full border p-2 rounded text-sm font-bold ' + stMeta.select;
+
+            const grid = document.getElementById('ep-roles-grid');
+            grid.innerHTML = ROLE_DEFS.map(rd => buildMultiRoleBoxHtml(rd.key, rd.label, rd.max, '', false)).join('');
+
+            toggleModal(true, 'edit-project-modal');
+            setTimeout(() => document.getElementById('ep-name').focus(), 80);
+        }
+
         function openEditProjectModal(ownerId, projectName) {
             const owner = globalCustomers.find(c => String(c.id) === String(ownerId));
             if (!owner) return;
@@ -1923,12 +2000,20 @@
             const target = projs.find(p => p.name.toLowerCase() === projectName.toLowerCase());
             if (!target) return;
 
+            const unassigned = isNoOwnerCustomer(owner);
+            document.getElementById('ep-modal-title').innerText = "✏️ Edit Detail Proyek";
+            document.getElementById('ep-save-btn').innerText = "Simpan Perubahan";
             document.getElementById('ep-owner-id').value = owner.id;
             document.getElementById('ep-original-name').value = target.name;
-            document.getElementById('ep-owner-label').innerText = `Pemilik Proyek: 🏢 ${owner.perusahaan || '-'}`;
+            document.getElementById('ep-owner-label').innerText = unassigned
+                ? "Pemilik Proyek: ⏳ Belum Ada Pemilik (bisa dipilih sekarang di bawah)"
+                : `Pemilik Proyek: 🏢 ${owner.perusahaan || '-'}`;
+            populateEpOwnerSelect(unassigned ? NO_OWNER_KEY : owner.id);
+
             document.getElementById('ep-name').value = target.name || '';
             document.getElementById('ep-nilai').value = target.nilai || '';
             document.getElementById('ep-status-terkini').value = target.status_terkini || '';
+            document.getElementById('ep-status-terkini-box').classList.remove('hidden');
             const epHist = parseStatusHistory(target.status_terkini);
             document.getElementById('ep-status-terkini-preview').innerText = epHist.length > 0
                 ? `${epHist[0].text}${epHist[0].date ? ' (' + epHist[0].date + ')' : ''} — Total ${epHist.length} riwayat`
@@ -1948,23 +2033,14 @@
 
         async function saveEditedProject(e) {
             const btn = e.target;
-            const ownerId = document.getElementById('ep-owner-id').value;
+            const oldOwnerId = document.getElementById('ep-owner-id').value;
+            const selectedOwnerId = document.getElementById('ep-owner-select').value || NO_OWNER_KEY;
             const origName = document.getElementById('ep-original-name').value;
             const newName = document.getElementById('ep-name').value.trim().replace(/\|\|/g, '/');
             if (!newName) { alert("Nama proyek tidak boleh kosong."); return; }
 
-            const owner = globalCustomers.find(c => String(c.id) === String(ownerId));
-            if (!owner) return;
-
+            const origBtnText = btn.innerText;
             btn.disabled = true; btn.innerText = "Menyimpan...";
-
-            const projs = parseProjects(owner.nama_projek, owner.status_projek, owner.dibawa_oleh);
-            const idx = projs.findIndex(p => p.name.toLowerCase() === origName.toLowerCase());
-            if (idx === -1) {
-                alert("Proyek tidak ditemukan.");
-                btn.disabled = false; btn.innerText = "Simpan Perubahan";
-                return;
-            }
 
             const updatedObj = {
                 name: newName,
@@ -1976,46 +2052,26 @@
             ROLE_DEFS.forEach(rd => {
                 updatedObj[rd.key] = readMultiRoleBoxValues(epGrid, rd.key).joined;
             });
-            projs[idx] = updatedObj;
-
-            const projNames = projs.map(p => p.name);
-            const projStatuses = projs.map(p => encodeProjectStatus(p));
-            const mediatorsSummary = [];
-            projs.forEach(p => {
-                splitRoleValues(p.mediator).forEach(m => {
-                    if (m && !mediatorsSummary.includes(m)) mediatorsSummary.push(m);
-                });
-            });
-
-            const renamedProjects = (origName && origName.trim() !== newName.trim())
-                ? [{ old: origName.trim(), new: newName.trim() }]
-                : [];
-
-            const payload = {
-                id: owner.id,
-                perusahaan: owner.perusahaan || '',
-                nama_customer: owner.nama_customer || '',
-                posisi: owner.posisi || '',
-                no_telepon: owner.no_telepon || '',
-                alamat: owner.alamat || '',
-                nama_projek: projNames.join('||'),
-                status_projek: projStatuses.join('||'),
-                dibawa_oleh: mediatorsSummary.join(', '),
-                renamed_projects: renamedProjects
-            };
 
             try {
                 const res = await fetch('/api/index.py', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                    body: JSON.stringify({
+                        action: 'upsert_project',
+                        owner_id: selectedOwnerId,
+                        old_owner_id: oldOwnerId || null,
+                        old_nama_projek: origName || '',
+                        nama_projek: newName,
+                        status_entry: encodeProjectStatus(updatedObj)
+                    })
                 });
                 if (res.ok) {
                     toggleModal(false, 'edit-project-modal');
                     const cRes = await fetch('/api/index.py');
                     globalCustomers = await cRes.json();
                     renderProjectsPage();
-                    renderTable(globalCustomers);
+                    renderTable(getRealCustomers());
                 } else {
                     const err = await res.json();
                     alert("Gagal menyimpan proyek: " + (err.error || "Terjadi kesalahan."));
@@ -2023,7 +2079,7 @@
             } catch (err) {
                 alert("Error jaringan saat menyimpan proyek.");
             }
-            btn.disabled = false; btn.innerText = "Simpan Perubahan";
+            btn.disabled = false; btn.innerText = origBtnText;
         }
 
         // ==========================================
@@ -2089,7 +2145,7 @@
         // ==========================================
         function buildDocumentRowHtml(d, idx, isGlobal, showProjectBadge = true) {
             const cust = globalCustomers.find(c => String(c.id) === String(d.customer_id));
-            const ptName = cust ? cust.perusahaan : 'Perusahaan';
+            const ptName = (cust && !isNoOwnerCustomer(cust)) ? cust.perusahaan : 'Belum Ada Pemilik';
             const parsed = extractDocProjectAndCategory(d.kategori_file);
             const url = d.file_url || '';
             const lower = url.toLowerCase();
@@ -2238,7 +2294,7 @@
             const groupOrder = [];
             sortedDocs.forEach(d => {
                 const cust = globalCustomers.find(c => String(c.id) === String(d.customer_id));
-                const ptName = cust ? cust.perusahaan : 'Perusahaan Umum';
+                const ptName = (cust && !isNoOwnerCustomer(cust)) ? cust.perusahaan : 'Belum Ada Pemilik';
                 const parsed = extractDocProjectAndCategory(d.kategori_file);
                 const projKey = parsed.project;
 
@@ -2320,9 +2376,10 @@
 
                 const projToCompany = {};
                 globalCustomers.forEach(c => {
-                    projToCompany[(c.perusahaan + ' (umum)').toLowerCase()] = c.perusahaan;
+                    const label = isNoOwnerCustomer(c) ? 'Belum Ada Pemilik' : c.perusahaan;
+                    if (!isNoOwnerCustomer(c)) projToCompany[(c.perusahaan + ' (umum)').toLowerCase()] = label;
                     parseProjects(c.nama_projek, c.status_projek, c.dibawa_oleh).forEach(p => {
-                        projToCompany[p.name.toLowerCase()] = c.perusahaan;
+                        projToCompany[p.name.toLowerCase()] = label;
                     });
                 });
 
@@ -2378,7 +2435,7 @@
             const c = globalCustomers.find(item => String(item.id) === String(customerId));
             if (!c) return;
             currentCustomerId = c.id;
-            currentCompanyName = c.perusahaan || 'Perusahaan';
+            currentCompanyName = isNoOwnerCustomer(c) ? 'Proyek Tanpa Pemilik' : (c.perusahaan || 'Perusahaan');
 
             const projs = getProjectsForCustomer(c);
             const switcher = document.getElementById('detail-project-switcher');
@@ -2760,7 +2817,7 @@
         function buildCustomerSelectOptions(label, selectedVal = "") {
             let options = `<option value="">-- Pilih ${label} --</option>`;
             let found = false;
-            globalCustomers.forEach(c => {
+            getRealCustomers().forEach(c => {
                 const contacts = parseCustomerContacts(c).filter(ct => ct.nama);
                 if (contacts.length > 0) {
                     contacts.forEach((ct, idx) => {
@@ -3243,16 +3300,20 @@
         function populateMeetingProjectDropdown(selectedProj = "") {
             const sel = document.getElementById('edit-projek-dropdown');
             const ownerSel = document.getElementById('meet-new-proj-owner');
-            ownerSel.innerHTML = globalCustomers.map(c => `<option value="${c.id}" ${String(c.id) === String(currentCustomerId) ? 'selected' : ''}>🏢 ${c.perusahaan}</option>`).join('');
+            const realCusts = getRealCustomers();
+            const isCurrReal = realCusts.some(c => String(c.id) === String(currentCustomerId));
+            let ownerOpts = `<option value="${NO_OWNER_KEY}" ${!isCurrReal ? 'selected' : ''}>⏳ — Kosong Dulu (Belum Ada Pemilik) —</option>`;
+            ownerOpts += realCusts.map(c => `<option value="${c.id}" ${String(c.id) === String(currentCustomerId) ? 'selected' : ''}>🏢 ${escapeAttr(c.perusahaan)}</option>`).join('');
+            ownerSel.innerHTML = ownerOpts;
 
             const allProjs = getAllProjectRecords();
             let html = `<option value="__NEW_PROJECT__">✨ + Buat Proyek Baru...</option>`;
-            if (currentCustomerId && currentCompanyName) {
+            if (currentCustomerId && currentCompanyName && isCurrReal) {
                 html += `<option value="${escapeAttr(currentCompanyName)} (Umum)" ${selectedProj === currentCompanyName + ' (Umum)' ? 'selected' : ''}>🏢 ${currentCompanyName} (Umum)</option>`;
             }
             allProjs.forEach(p => {
                 const isSel = selectedProj && p.name.toLowerCase() === selectedProj.toLowerCase();
-                html += `<option value="${escapeAttr(p.name)}" ${isSel ? 'selected' : ''}>📁 ${p.name} — 🏢 ${p.ownerName}</option>`;
+                html += `<option value="${escapeAttr(p.name)}" ${isSel ? 'selected' : ''}>📁 ${p.name} — ${p.isUnassignedOwner ? '⏳ Belum Ada Pemilik' : '🏢 ' + p.ownerName}</option>`;
             });
             sel.innerHTML = html;
             if (!selectedProj && allProjs.length > 0) sel.value = allProjs[0].name;
@@ -3281,7 +3342,7 @@
         }
 
         function openGlobalAddMeeting() {
-            if (globalCustomers.length === 0) { alert("Tambahkan minimal 1 Customer terlebih dahulu."); return; }
+            // Bisa tambah meeting & proyek baru meski belum ada customer
             isGlobalMeetingModal = true;
             resetUploadUI('meet');
             document.getElementById('modal-progress-title').innerText = "📝 Tambah Riwayat Meeting / Proyek Baru";
@@ -3466,7 +3527,7 @@
                             updateDetailHeaderLabels();
                             fetchMeetingsAndPhotos();
                         } else {
-                            renderTable(globalCustomers);
+                            renderTable(getRealCustomers());
                             if (!document.getElementById('section-projects').classList.contains('hidden')) renderProjectsPage();
                         }
                     }, 500);
