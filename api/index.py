@@ -45,6 +45,49 @@ def remove_storage_files_from_urls(urls_list):
         except Exception:
             pass
 
+NO_OWNER_COMPANY = '__NO_OWNER__'
+
+def get_or_create_no_owner_customer_id():
+    """Ambil atau buat record internal untuk menampung proyek yang belum memiliki pemilik"""
+    if not supabase:
+        return None
+    res = supabase.table('customers').select('id').eq('perusahaan', NO_OWNER_COMPANY).execute()
+    if res.data:
+        return res.data[0]['id']
+    ins = supabase.table('customers').insert({
+        "perusahaan": NO_OWNER_COMPANY,
+        "nama_customer": "",
+        "posisi": "",
+        "no_telepon": "",
+        "alamat": "",
+        "nama_projek": "",
+        "status_projek": "",
+        "dibawa_oleh": "",
+        "status_kerjasama": "System"
+    }).execute()
+    if ins.data:
+        return ins.data[0]['id']
+    res2 = supabase.table('customers').select('id').eq('perusahaan', NO_OWNER_COMPANY).execute()
+    return res2.data[0]['id'] if res2.data else None
+
+def transfer_project_documents_owner(old_owner_id, new_owner_id, proj_name):
+    """Pindahkan kepemilikan dokumen proyek saat pemilik proyek diubah"""
+    if not supabase or not old_owner_id or not new_owner_id or str(old_owner_id) == str(new_owner_id):
+        return
+    p_clean = (proj_name or '').strip().lower()
+    if not p_clean:
+        return
+    try:
+        d_res = supabase.table('documents').select('id, kategori_file').eq('customer_id', old_owner_id).execute()
+        for d in (d_res.data or []):
+            kat = (d.get('kategori_file') or '').strip()
+            if kat.startswith('[') and ']' in kat:
+                p_tag = kat[1:kat.index(']')].strip().lower()
+                if p_tag == p_clean:
+                    supabase.table('documents').update({"customer_id": new_owner_id}).eq('id', d['id']).execute()
+    except Exception as e:
+        print(f"Error transfer project documents owner: {e}")
+
 def rename_project_references(old_name, new_name):
     """Pindahkan otomatis semua dokumen, riwayat meeting, dan foto saat nama proyek diubah"""
     if not supabase:
@@ -119,6 +162,8 @@ def rename_customer_references(old_pt, new_pt, old_pic, new_pic):
         return
     old_pt_c = (old_pt or '').strip()
     new_pt_c = (new_pt or '').strip()
+    if old_pt_c == NO_OWNER_COMPANY or new_pt_c == NO_OWNER_COMPANY:
+        return
     old_pic_c = (old_pic or '').strip()
     new_pic_c = (new_pic or '').strip()
 
@@ -216,9 +261,11 @@ def build_daily_project_report_chunks():
 
     items = []
     for c in customers:
-        pt = (c.get('perusahaan') or '-').strip()
+        raw_pt = (c.get('perusahaan') or '-').strip()
+        is_no_owner = (raw_pt == NO_OWNER_COMPANY)
+        pt = 'Belum Ada Pemilik' if is_no_owner else raw_pt
         raw_pics = [p.strip() for p in (c.get('nama_customer') or '').split('||') if p.strip()]
-        nama_pic = ', '.join(raw_pics) if raw_pics else '-'
+        nama_pic = '-' if is_no_owner else (', '.join(raw_pics) if raw_pics else '-')
         raw_names = c.get('nama_projek') or ''
         if not raw_names.strip():
             continue
@@ -405,14 +452,41 @@ def master_route(path):
                     return jsonify({"message": "Foto dihapus"}), 200
                 except Exception as e: return jsonify({"error": str(e)}), 500
 
-            # --- TAMBAH / PERBARUI PROYEK & PERAN LANGSUNG DARI FORM MEETING ---
+            # --- TAMBAH / PERBARUI PROYEK & PERAN (MENDUKUNG PEMILIK KOSONG & PINDAH PEMILIK) ---
             if action == 'upsert_project':
                 owner_id = data.get('owner_id')
+                old_owner_id = data.get('old_owner_id')
+                old_proj_name = (data.get('old_nama_projek') or '').strip()
                 proj_name = (data.get('nama_projek') or '').strip().replace('||', '/')
                 status_entry = (data.get('status_entry') or '').strip()
-                if not owner_id or not proj_name:
-                    return jsonify({"error": "Customer pemilik & nama proyek wajib diisi"}), 400
+                if not proj_name:
+                    return jsonify({"error": "Nama proyek wajib diisi"}), 400
                 try:
+                    if not owner_id or str(owner_id).strip() in ('', NO_OWNER_COMPANY):
+                        owner_id = get_or_create_no_owner_customer_id()
+                        if not owner_id:
+                            return jsonify({"error": "Gagal menyiapkan wadah proyek tanpa pemilik"}), 500
+
+                    # Jika pindah pemilik proyek (misal dari kosong ke PT tertentu), hapus dari pemilik lama
+                    if old_owner_id and str(old_owner_id) != str(owner_id):
+                        old_res = supabase.table('customers').select('id, nama_projek, status_projek').eq('id', old_owner_id).execute()
+                        if old_res.data:
+                            old_row = old_res.data[0]
+                            old_names = [p.strip() for p in (old_row.get('nama_projek') or '').split('||') if p.strip()]
+                            old_statuses = [s.strip() for s in (old_row.get('status_projek') or '').split('||')]
+                            while len(old_statuses) < len(old_names):
+                                old_statuses.append('On Progress')
+                            match_old = (old_proj_name or proj_name).lower()
+                            kept_names, kept_statuses = [], []
+                            for n_i, s_i in zip(old_names, old_statuses):
+                                if n_i.lower() != match_old:
+                                    kept_names.append(n_i)
+                                    kept_statuses.append(s_i)
+                            supabase.table('customers').update({
+                                "nama_projek": '||'.join(kept_names),
+                                "status_projek": '||'.join(kept_statuses)
+                            }).eq('id', old_owner_id).execute()
+
                     c_res = supabase.table('customers').select('id, nama_projek, status_projek').eq('id', owner_id).execute()
                     if not c_res.data:
                         return jsonify({"error": "Customer tidak ditemukan"}), 404
@@ -422,13 +496,15 @@ def master_route(path):
                     while len(statuses) < len(names):
                         statuses.append('On Progress')
 
+                    target_lookup = old_proj_name.lower() if (old_proj_name and (not old_owner_id or str(old_owner_id) == str(owner_id))) else proj_name.lower()
                     found_idx = -1
                     for idx, n in enumerate(names):
-                        if n.lower() == proj_name.lower():
+                        if n.lower() == target_lookup:
                             found_idx = idx
                             break
 
                     if found_idx >= 0:
+                        names[found_idx] = proj_name
                         statuses[found_idx] = status_entry
                     else:
                         names.append(proj_name)
@@ -438,7 +514,14 @@ def master_route(path):
                         "nama_projek": '||'.join(names),
                         "status_projek": '||'.join(statuses)
                     }).eq('id', owner_id).execute()
-                    return jsonify({"message": "Proyek diperbarui"}), 200
+
+                    # Sinkronkan dokumen & meeting jika nama proyek berubah atau pindah pemilik
+                    if old_proj_name and old_proj_name.strip() != proj_name.strip():
+                        rename_project_references(old_proj_name, proj_name)
+                    if old_owner_id and str(old_owner_id) != str(owner_id):
+                        transfer_project_documents_owner(old_owner_id, owner_id, proj_name)
+
+                    return jsonify({"message": "Proyek diperbarui", "owner_id": owner_id}), 200
                 except Exception as e:
                     return jsonify({"error": str(e)}), 500
 
