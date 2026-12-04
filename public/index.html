@@ -76,12 +76,11 @@
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-3">
                 <div>
                     <h2 class="text-xl font-bold text-gray-800">📁 Daftar Proyek & Customer Terlibat</h2>
-                    <p class="text-xs text-gray-500">Setiap proyek menampilkan seluruh pihak/customer yang terlibat (Pemilik, Beneficiary, Applicant, Funder, Investor, Main Con, Sub Con, Kuasa, Penyewa, Pemakaian Bersama, Mediator).</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button onclick="openAddProjectModal()" class="bg-green-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-green-700 shadow-sm text-xs">+ Tambah Proyek</button>
                     <button onclick="triggerDailyTelegramReport(event)" class="bg-sky-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-sky-700 shadow-sm text-xs">📲 Kirim Laporan ke Telegram</button>
-                    <button onclick="openGlobalAddMeeting()" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-blue-700 shadow-sm text-xs">📝 + Tambah Meeting / Proyek Baru</button>
+                    <button onclick="openGlobalAddMeeting()" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-blue-700 shadow-sm text-xs">📝 Riwayat Meeting</button>
                 </div>
             </div>
 
@@ -1692,7 +1691,7 @@
             });
 
             if (allProjs.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-gray-500 text-xs">Belum ada proyek yang cocok. Klik "+ Tambah Meeting / Proyek Baru" untuk mulai.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-gray-500 text-xs">Belum ada proyek yang cocok. Klik "+ Tambah Proyek" untuk mulai.</td></tr>';
                 return;
             }
 
