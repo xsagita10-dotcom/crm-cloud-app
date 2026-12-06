@@ -259,7 +259,8 @@ def build_daily_project_report_chunks():
     c_res = supabase.table('customers').select('*').order('updated_at', desc=True).execute()
     customers = c_res.data or []
 
-    items = []
+    raw_items = []
+    seq = 0
     for c in customers:
         raw_names = c.get('nama_projek') or ''
         if not raw_names.strip():
@@ -289,10 +290,19 @@ def build_daily_project_report_chunks():
                     else:
                         status_terkini = latest.replace('\\n', '\n').strip()
 
-            lines = [f"*{len(items) + 1}. {_escape_md(name)}*"]
-            lines.append(f"{_escape_md(status_terkini) if status_terkini else '-'}")
+            sort_val = 999999
+            if not is_legacy and len(parts) > 13 and parts[13].strip().isdigit():
+                sort_val = int(parts[13].strip())
 
-            items.append("\n".join(lines))
+            raw_items.append((sort_val, seq, name, status_terkini))
+            seq += 1
+
+    raw_items.sort(key=lambda x: (x[0], x[1]))
+    items = []
+    for idx_item, (_, _, name, status_terkini) in enumerate(raw_items, start=1):
+        lines = [f"*{idx_item}. {_escape_md(name)}*"]
+        lines.append(f"{_escape_md(status_terkini) if status_terkini else '-'}")
+        items.append("\n".join(lines))
 
     header = f"📊 *Laporan Harian Proyek Follow Up — Cloud CRM*\n📅 {tgl_str}\nTotal Proyek Follow Up: *{len(items)}*\n\n"
     if not items:
@@ -513,6 +523,46 @@ def master_route(path):
                         transfer_project_documents_owner(old_owner_id, owner_id, proj_name)
 
                     return jsonify({"message": "Proyek diperbarui", "owner_id": owner_id}), 200
+                except Exception as e:
+                    return jsonify({"error": str(e)}), 500
+
+            # --- SIMPAN URUTAN MANUAL (DRAG & DROP) PROYEK ---
+            if action == 'reorder_projects':
+                updates = data.get('updates') or []
+                if not isinstance(updates, list):
+                    return jsonify({"error": "Format updates tidak valid"}), 400
+                try:
+                    by_owner = {}
+                    for item in updates:
+                        oid = item.get('owner_id')
+                        pname = (item.get('nama_projek') or '').strip()
+                        sentry = (item.get('status_entry') or '').strip()
+                        if oid and pname:
+                            by_owner.setdefault(str(oid), []).append((pname, sentry))
+
+                    for oid, proj_list in by_owner.items():
+                        c_res = supabase.table('customers').select('id, nama_projek, status_projek').eq('id', oid).execute()
+                        if not c_res.data:
+                            continue
+                        c_row = c_res.data[0]
+                        names = [p.strip() for p in (c_row.get('nama_projek') or '').split('||') if p.strip()]
+                        statuses = [s.strip() for s in (c_row.get('status_projek') or '').split('||')]
+                        while len(statuses) < len(names):
+                            statuses.append('On Progress')
+
+                        changed = False
+                        for pname, sentry in proj_list:
+                            for idx, n in enumerate(names):
+                                if n.lower() == pname.lower():
+                                    statuses[idx] = sentry
+                                    changed = True
+                                    break
+                        if changed:
+                            supabase.table('customers').update({
+                                "status_projek": '||'.join(statuses)
+                            }).eq('id', oid).execute()
+
+                    return jsonify({"message": "Urutan proyek disimpan"}), 200
                 except Exception as e:
                     return jsonify({"error": str(e)}), 500
 
