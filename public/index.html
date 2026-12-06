@@ -7,6 +7,15 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.3/tinymce.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css" />
+    <script src="https://cdn.plyr.io/3.7.8/plyr.polyfilled.js"></script>
+    <style>
+        .proj-row-dragging { opacity: 0.45; background-color: #dbeafe !important; }
+        .proj-row-drop-top { box-shadow: inset 0 3px 0 0 #2563eb; }
+        .proj-row-drop-bottom { box-shadow: inset 0 -3px 0 0 #2563eb; }
+        #lightbox-video-wrap .plyr { width: 100%; max-height: 82vh; border-radius: 0.75rem; }
+        #lightbox-video-wrap .plyr video { max-height: 80vh; }
+    </style>
 </head>
 <body class="bg-gray-100 font-sans text-gray-900">
 
@@ -29,7 +38,7 @@
                     <button id="nav-customers" onclick="switchMainMenu('customers')" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm transition-all">👥 Customer</button>
                     <button id="nav-projects" onclick="switchMainMenu('projects')" class="px-3 py-1 rounded-lg text-xs font-bold text-blue-100 hover:bg-blue-600 transition-all">📁 Proyek</button>
                     <button id="nav-documents" onclick="switchMainMenu('documents')" class="px-3 py-1 rounded-lg text-xs font-bold text-blue-100 hover:bg-blue-600 transition-all">📂 Semua Dokumen</button>
-                    <button id="nav-photos" onclick="switchMainMenu('photos')" class="px-3 py-1 rounded-lg text-xs font-bold text-blue-100 hover:bg-blue-600 transition-all">🖼️ Semua Foto</button>
+                    <button id="nav-photos" onclick="switchMainMenu('photos')" class="px-3 py-1 rounded-lg text-xs font-bold text-blue-100 hover:bg-blue-600 transition-all">🖼️ Foto & Video</button>
                 </nav>
             </div>
             <button onclick="handleLogout()" class="bg-red-500 px-3 py-1 rounded-lg text-xs hover:bg-red-600 font-bold">Logout</button>
@@ -150,10 +159,10 @@
         <main id="section-photos" class="hidden flex-1 p-4 md:p-6 max-w-full mx-auto w-full">
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
                 <div>
-                    <h2 class="text-xl font-bold text-gray-800">🖼️ Galeri Semua Foto (Group by Proyek & Customer)</h2>
-                    <p class="text-xs text-gray-500">Dokumentasi foto dikelompokkan berdasarkan Proyek dan Perusahaan.</p>
+                    <h2 class="text-xl font-bold text-gray-800">🖼️ Galeri Semua Foto & Video (Group by Proyek & Customer)</h2>
+                    <p class="text-xs text-gray-500">Dokumentasi foto & video dikelompokkan berdasarkan Proyek dan Perusahaan.</p>
                 </div>
-                <button onclick="openPhotoUploadModal(true)" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-blue-700 shadow-sm text-xs">+ Upload Foto Baru</button>
+                <button onclick="openPhotoUploadModal(true)" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-blue-700 shadow-sm text-xs">+ Upload Foto / Video</button>
             </div>
             <div id="global-photo-gallery" class="space-y-6"></div>
         </main>
@@ -210,8 +219,8 @@
                 <!-- KANAN ATAS: Galeri Foto -->
                 <div class="h-2/5 flex flex-col bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
                     <div class="p-3 border-b bg-gray-50 shadow-sm z-10 flex justify-between items-center">
-                        <h2 class="font-bold text-sm text-gray-800" id="right-top-title">🖼️ Galeri Foto</h2>
-                        <button onclick="openPhotoUploadModal(false)" class="bg-blue-600 text-white px-2.5 py-1 rounded text-xs font-bold shadow hover:bg-blue-700">+ Upload Foto</button>
+                        <h2 class="font-bold text-sm text-gray-800" id="right-top-title">🖼️ Galeri Foto & Video</h2>
+                        <button onclick="openPhotoUploadModal(false)" class="bg-blue-600 text-white px-2.5 py-1 rounded text-xs font-bold shadow hover:bg-blue-700">+ Upload Foto / Video</button>
                     </div>
                     <div id="photo-gallery" class="flex-1 overflow-y-auto p-3 bg-gray-100 space-y-3"></div>
                 </div>
@@ -244,7 +253,7 @@
     <div id="photo-upload-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-[60] overflow-y-auto">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col overflow-hidden border-t-8 border-blue-600">
             <div class="p-4 border-b flex justify-between items-center bg-gray-50">
-                <h3 class="text-base font-bold text-gray-800" id="modal-photo-title">🖼️ Upload Foto ke Galeri</h3>
+                <h3 class="text-base font-bold text-gray-800" id="modal-photo-title">🖼️ Upload Foto / Video ke Galeri</h3>
                 <button onclick="toggleModal(false, 'photo-upload-modal')" class="text-gray-500 hover:text-red-500 font-bold text-2xl">&times;</button>
             </div>
             <div class="p-5 space-y-3">
@@ -258,8 +267,8 @@
                     <input type="text" id="photo-caption" placeholder="Cth: Foto lokasi, progres lapangan..." class="w-full border p-2 rounded text-sm">
                 </div>
                 <div class="bg-blue-50 p-3 rounded-xl border border-blue-200">
-                    <label class="block text-xs font-bold text-blue-900 mb-1">Pilih Foto — Bisa Pilih Banyak Sekaligus (Max 50 MB/foto)</label>
-                    <input type="file" id="photo-files" accept="image/*" multiple class="w-full border p-1.5 rounded bg-white text-xs">
+                    <label class="block text-xs font-bold text-blue-900 mb-1">Pilih Foto / Video — Bisa Pilih Banyak Sekaligus (Max 50 MB/file)</label>
+                    <input type="file" id="photo-files" accept="image/*,video/*" multiple class="w-full border p-1.5 rounded bg-white text-xs">
                 </div>
 
                 <div id="photo-progress-box" class="hidden space-y-1.5 pt-1">
@@ -275,7 +284,7 @@
             </div>
             <div class="p-4 border-t bg-gray-50 flex justify-end gap-2">
                 <button onclick="toggleModal(false, 'photo-upload-modal')" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-bold text-xs">Batal</button>
-                <button onclick="saveStandalonePhotos(event)" class="px-5 py-2 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 shadow-md text-xs">Upload Foto</button>
+                <button onclick="saveStandalonePhotos(event)" class="px-5 py-2 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 shadow-md text-xs">Upload Media</button>
             </div>
         </div>
     </div>
@@ -401,6 +410,7 @@
             <div class="p-5 space-y-3 max-h-[75vh] overflow-y-auto">
                 <input type="hidden" id="ep-owner-id">
                 <input type="hidden" id="ep-original-name">
+                <input type="hidden" id="ep-sort-order">
                 <div>
                     <label class="block text-xs font-bold text-gray-600 mb-1">🏢 Pemilik Proyek (Opsional — Bisa Kosong Dulu)</label>
                     <select id="ep-owner-select" class="w-full border p-2 rounded bg-white text-xs font-bold text-gray-800"></select>
@@ -558,8 +568,8 @@
                 <input type="text" id="edit-judul" placeholder="Judul / Agenda Meeting" class="w-full border p-2 rounded text-sm font-bold text-blue-700">
                 <textarea id="edit-mom" placeholder="Ketik hasil meeting / MoM..." class="w-full border p-2.5 rounded text-xs h-24"></textarea>
                 <div class="bg-blue-50 p-3 rounded-xl border border-blue-100">
-                    <label class="block text-xs font-bold text-blue-800 mb-1">Lampiran Foto — Opsional, Bisa Pilih Banyak (Max 50 MB/foto)</label>
-                    <input type="file" id="edit-foto" accept="image/*" multiple class="w-full border p-1.5 rounded bg-white text-xs">
+                    <label class="block text-xs font-bold text-blue-800 mb-1">Lampiran Foto / Video — Opsional, Bisa Pilih Banyak (Max 50 MB/file)</label>
+                    <input type="file" id="edit-foto" accept="image/*,video/*" multiple class="w-full border p-1.5 rounded bg-white text-xs">
                     <p id="edit-foto-existing-info" class="hidden text-[11px] text-blue-700 font-medium mt-1.5"></p>
                 </div>
 
@@ -629,15 +639,21 @@
         </div>
     </div>
 
-    <!-- LIGHTBOX GALERI FOTO INTERAKTIF -->
+    <!-- LIGHTBOX GALERI FOTO & VIDEO INTERAKTIF (DENGAN PLYR VIDEO PLAYER) -->
     <div id="lightbox-modal" class="hidden fixed inset-0 bg-black bg-opacity-95 z-[90] flex flex-col items-center justify-center">
-        <button onclick="toggleModal(false, 'lightbox-modal')" class="absolute top-4 right-4 md:right-8 text-white text-5xl hover:text-red-500 z-[100] cursor-pointer">&times;</button>
+        <button onclick="closeLightbox()" class="absolute top-4 right-4 md:right-8 text-white text-5xl hover:text-red-500 z-[100] cursor-pointer">&times;</button>
         <div class="flex items-center justify-center w-full px-4 relative h-full">
-            <button onclick="prevImage()" class="absolute left-4 md:left-10 text-white text-6xl hover:text-blue-400 p-4 select-none z-[100]">&lt;</button>
+            <button onclick="prevImage()" class="absolute left-2 md:left-8 text-white text-5xl md:text-6xl hover:text-blue-400 p-3 select-none z-[100]">&lt;</button>
             <img id="lightbox-img" src="" class="max-h-[85vh] max-w-[85vw] object-contain rounded-lg shadow-2xl relative z-[95]">
-            <button onclick="nextImage()" class="absolute right-4 md:right-10 text-white text-6xl hover:text-blue-400 p-4 select-none z-[100]">&gt;</button>
+            <div id="lightbox-video-wrap" class="hidden w-[86vw] max-w-4xl relative z-[95] rounded-xl overflow-hidden shadow-2xl bg-black">
+                <video id="lightbox-video" playsinline controls class="w-full max-h-[80vh]"></video>
+            </div>
+            <button onclick="nextImage()" class="absolute right-2 md:right-8 text-white text-5xl md:text-6xl hover:text-blue-400 p-3 select-none z-[100]">&gt;</button>
         </div>
-        <p id="lightbox-counter" class="absolute bottom-6 text-white font-bold bg-black bg-opacity-50 px-4 py-2 rounded-full z-[100] text-xs"></p>
+        <div class="absolute bottom-5 flex items-center gap-3 z-[100]">
+            <p id="lightbox-counter" class="text-white font-bold bg-black bg-opacity-60 px-4 py-1.5 rounded-full text-xs"></p>
+            <a id="lightbox-download" href="#" target="_blank" download class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-full text-xs shadow">📥 Unduh</a>
+        </div>
     </div>
 
     <!-- SCRIPT JAVASCRIPT -->
@@ -755,7 +771,54 @@
                 .trim();
         }
 
-        const STATUS_OPTIONS = ['On Progress', 'Follow Up', 'Complete', 'On Hold', 'Invalid'];
+        const STATUS_OPTIONS = ['Follow Up', 'On Progress', 'On Hold', 'Invalid', 'Complete'];
+
+        const PROJECT_STATUS_PRIORITY = {
+            'Follow Up': 1,
+            'On Progress': 2,
+            'On Hold': 3,
+            'Invalid': 4,
+            'Complete': 5
+        };
+
+        function getProjectStatusPriority(statusStr) {
+            const norm = getStatusMeta(statusStr).value;
+            return PROJECT_STATUS_PRIORITY[norm] || 99;
+        }
+
+        function sortProjectsByPriorityAndManual(list) {
+            return [...list].sort((a, b) => {
+                const pa = getProjectStatusPriority(a.status);
+                const pb = getProjectStatusPriority(b.status);
+                if (pa !== pb) return pa - pb;
+                const sa = (a.sort_order !== undefined && a.sort_order !== '' && !isNaN(Number(a.sort_order))) ? Number(a.sort_order) : 999999;
+                const sb = (b.sort_order !== undefined && b.sort_order !== '' && !isNaN(Number(b.sort_order))) ? Number(b.sort_order) : 999999;
+                if (sa !== sb) return sa - sb;
+                return (a.name || '').localeCompare(b.name || '', 'id', { sensitivity: 'base' });
+            });
+        }
+
+        let lightboxPlyr = null;
+        let dragProjState = null;
+
+        function isVideoUrl(url) {
+            if (!url) return false;
+            const clean = String(url).split('?')[0].split('#')[0].trim().toLowerCase();
+            return /\.(mp4|webm|mov|m4v|ogv|ogg|mkv|avi|3gp)$/.test(clean);
+        }
+
+        function buildMediaThumbHtml(url) {
+            if (isVideoUrl(url)) {
+                return `
+                    <video src="${url}#t=0.5" preload="metadata" muted playsinline class="w-full h-full object-cover bg-black"></video>
+                    <div class="absolute inset-0 flex items-center justify-center bg-black/25 group-hover:bg-black/40 transition-colors pointer-events-none">
+                        <span class="w-9 h-9 rounded-full bg-white/90 text-blue-700 flex items-center justify-center shadow-lg text-sm font-bold pl-0.5">▶</span>
+                    </div>
+                    <span class="absolute bottom-1 left-1 bg-black/75 text-white text-[9px] font-bold px-1.5 py-0.5 rounded pointer-events-none">🎬 Video</span>
+                `;
+            }
+            return `<img src="${url}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">`;
+        }
 
         function getStatusMeta(statusStr) {
             const s = (statusStr || 'On Progress').trim().toLowerCase();
@@ -1015,7 +1078,8 @@
                     kuasa: isLegacyFormat ? '' : (parts[9] || ''),
                     penyewa: isLegacyFormat ? '' : (parts[10] || ''),
                     subcon: isLegacyFormat ? '' : (parts[11] || ''),
-                    pemakaian_bersama: isLegacyFormat ? '' : (parts[12] || '')
+                    pemakaian_bersama: isLegacyFormat ? '' : (parts[12] || ''),
+                    sort_order: isLegacyFormat ? '' : (parts[13] || '')
                 };
             });
         }
@@ -1036,7 +1100,8 @@
                 clean(p.kuasa),
                 clean(p.penyewa),
                 clean(p.subcon),
-                clean(p.pemakaian_bersama)
+                clean(p.pemakaian_bersama),
+                clean(p.sort_order)
             ].join('::');
         }
 
@@ -1684,7 +1749,7 @@
             }
 
             const q = (document.getElementById('search-proj-input').value || '').toLowerCase();
-            const allProjs = getAllProjectRecords().filter(p => {
+            const allProjs = sortProjectsByPriorityAndManual(getAllProjectRecords()).filter(p => {
                 if (!q) return true;
                 const contactsSearch = (p.ownerContacts || []).map(ct => `${ct.nama} ${ct.posisi} ${ct.telepon} ${ct.nik} ${ct.npwp}`).join(' ');
                 const combined = `${p.name} ${p.ownerName} ${p.ownerNpwpPt || ''} ${contactsSearch} ${p.status} ${p.status_terkini || ''} ${p.nilai} ${p.beneficiary} ${p.applicant} ${p.funder} ${p.investor} ${p.maincon} ${p.subcon || ''} ${p.kuasa || ''} ${p.penyewa || ''} ${p.pemakaian_bersama || ''} ${p.mediator}`.toLowerCase();
@@ -1729,9 +1794,17 @@
                     ? `<div class="space-y-0.5 text-[11px]">${roleLines.join('')}</div>`
                     : '<span class="text-gray-400 text-[10px]">-</span>';
 
+                const canDrag = !q;
+                const safeOwnerId = String(p.ownerId).replace(/'/g, "\\'");
                 return `
-                <tr class="${stMeta.rowBg} hover:brightness-95 border-b border-gray-200 transition-colors">
-                    <td class="px-2.5 py-2 align-top text-center text-[11px] font-bold text-gray-500">${idx + 1}</td>
+                <tr ${canDrag ? `draggable="true" ondragstart="onProjDragStart(event, '${safeOwnerId}', '${safeProjName}', '${stMeta.value}')" ondragover="onProjDragOver(event, '${stMeta.value}')" ondragleave="onProjDragLeave(event)" ondrop="onProjDrop(event, '${safeOwnerId}', '${safeProjName}', '${stMeta.value}')" ondragend="onProjDragEnd(event)"` : ''} data-owner-id="${escapeAttr(p.ownerId)}" data-proj-name="${escapeAttr(p.name)}" data-status-group="${stMeta.value}" class="${stMeta.rowBg} hover:brightness-95 border-b border-gray-200 transition-colors">
+                    <td class="px-1.5 py-2 align-top text-center select-none">
+                        <div class="flex flex-col items-center gap-0.5">
+                            ${canDrag ? `<span class="cursor-grab active:cursor-grabbing text-gray-400 hover:text-blue-600 text-xs leading-none" title="Seret atas/bawah untuk ubah urutan dalam status ${stMeta.value}">⠿</span>` : ''}
+                            <span class="text-[11px] font-bold text-gray-600 leading-none">${idx + 1}</span>
+                            ${canDrag ? `<div class="flex gap-0.5 mt-0.5"><button type="button" onclick="moveProjectManual('${safeOwnerId}', '${safeProjName}', -1)" class="text-[9px] text-gray-400 hover:text-blue-700 hover:bg-blue-100 rounded px-0.5 leading-tight" title="Naikkan urutan">▲</button><button type="button" onclick="moveProjectManual('${safeOwnerId}', '${safeProjName}', 1)" class="text-[9px] text-gray-400 hover:text-blue-700 hover:bg-blue-100 rounded px-0.5 leading-tight" title="Turunkan urutan">▼</button></div>` : ''}
+                        </div>
+                    </td>
                     <td class="px-2.5 py-2 align-top">
                         <button onclick="openDetailView('${p.ownerId}', '${safeProjName}')" class="font-bold text-xs text-blue-700 hover:underline text-left">📁 ${escapeAttr(p.name)}</button>
                     </td>
@@ -1780,6 +1853,119 @@
                     </td>
                 </tr>`;
             }).join('');
+        }
+
+        function onProjDragStart(e, ownerId, projName, statusGroup) {
+            dragProjState = { ownerId: String(ownerId), projName, statusGroup };
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', projName);
+            const tr = e.currentTarget;
+            setTimeout(() => tr.classList.add('proj-row-dragging'), 0);
+        }
+
+        function onProjDragOver(e, targetStatusGroup) {
+            if (!dragProjState || dragProjState.statusGroup !== targetStatusGroup) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const tr = e.currentTarget;
+            const rect = tr.getBoundingClientRect();
+            const isTop = (e.clientY - rect.top) < (rect.height / 2);
+            tr.classList.toggle('proj-row-drop-top', isTop);
+            tr.classList.toggle('proj-row-drop-bottom', !isTop);
+        }
+
+        function onProjDragLeave(e) {
+            const tr = e.currentTarget;
+            tr.classList.remove('proj-row-drop-top', 'proj-row-drop-bottom');
+        }
+
+        function onProjDragEnd(e) {
+            dragProjState = null;
+            document.querySelectorAll('#projects-page-list tr').forEach(row => {
+                row.classList.remove('proj-row-dragging', 'proj-row-drop-top', 'proj-row-drop-bottom');
+            });
+        }
+
+        async function onProjDrop(e, targetOwnerId, targetProjName, targetStatusGroup) {
+            e.preventDefault();
+            const tr = e.currentTarget;
+            const dropBefore = tr.classList.contains('proj-row-drop-top');
+            tr.classList.remove('proj-row-drop-top', 'proj-row-drop-bottom');
+
+            if (!dragProjState || dragProjState.statusGroup !== targetStatusGroup) return;
+            const { ownerId: srcOwnerId, projName: srcProjName } = dragProjState;
+            dragProjState = null;
+
+            if (srcOwnerId === String(targetOwnerId) && srcProjName.toLowerCase() === targetProjName.toLowerCase()) return;
+
+            const groupProjs = sortProjectsByPriorityAndManual(getAllProjectRecords())
+                .filter(p => getStatusMeta(p.status).value === targetStatusGroup);
+
+            const srcIdx = groupProjs.findIndex(p => String(p.ownerId) === srcOwnerId && p.name.toLowerCase() === srcProjName.toLowerCase());
+            let tgtIdx = groupProjs.findIndex(p => String(p.ownerId) === String(targetOwnerId) && p.name.toLowerCase() === targetProjName.toLowerCase());
+            if (srcIdx === -1 || tgtIdx === -1) return;
+
+            const [moved] = groupProjs.splice(srcIdx, 1);
+            tgtIdx = groupProjs.findIndex(p => String(p.ownerId) === String(targetOwnerId) && p.name.toLowerCase() === targetProjName.toLowerCase());
+            const insertAt = dropBefore ? tgtIdx : tgtIdx + 1;
+            groupProjs.splice(insertAt, 0, moved);
+
+            await persistProjectGroupOrder(groupProjs);
+        }
+
+        async function moveProjectManual(ownerId, projName, delta) {
+            const allSorted = sortProjectsByPriorityAndManual(getAllProjectRecords());
+            const curr = allSorted.find(p => String(p.ownerId) === String(ownerId) && p.name.toLowerCase() === projName.toLowerCase());
+            if (!curr) return;
+            const statusGroup = getStatusMeta(curr.status).value;
+            const groupProjs = allSorted.filter(p => getStatusMeta(p.status).value === statusGroup);
+            const idx = groupProjs.findIndex(p => String(p.ownerId) === String(ownerId) && p.name.toLowerCase() === projName.toLowerCase());
+            const newIdx = idx + delta;
+            if (idx === -1 || newIdx < 0 || newIdx >= groupProjs.length) return;
+
+            const [moved] = groupProjs.splice(idx, 1);
+            groupProjs.splice(newIdx, 0, moved);
+            await persistProjectGroupOrder(groupProjs);
+        }
+
+        async function persistProjectGroupOrder(orderedGroupProjs) {
+            const updates = [];
+            // Update local globalCustomers immediately for snappy UI
+            orderedGroupProjs.forEach((proj, idx) => {
+                const newOrder = String(idx + 1);
+                const owner = globalCustomers.find(c => String(c.id) === String(proj.ownerId));
+                if (!owner) return;
+                const ownerProjs = parseProjects(owner.nama_projek, owner.status_projek, owner.dibawa_oleh);
+                const target = ownerProjs.find(p => p.name.toLowerCase() === proj.name.toLowerCase());
+                if (!target) return;
+                target.sort_order = newOrder;
+                const encodedEntry = encodeProjectStatus(target);
+
+                const statusArr = ownerProjs.map(p => encodeProjectStatus(p));
+                owner.status_projek = statusArr.join('||');
+
+                updates.push({
+                    owner_id: owner.id,
+                    nama_projek: target.name,
+                    status_entry: encodedEntry
+                });
+            });
+
+            renderProjectsPage();
+
+            if (updates.length === 0) return;
+            try {
+                const res = await fetch('/api/index.py', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'reorder_projects', updates })
+                });
+                if (!res.ok) {
+                    alert("Gagal menyimpan urutan proyek ke server.");
+                }
+            } catch (err) {
+                alert("Error jaringan saat menyimpan urutan proyek.");
+            }
         }
 
         function openStatusHistoryFromEditModal() {
@@ -1967,7 +2153,7 @@
                 }
             }
 
-            const followUpProjs = getAllProjectRecords().filter(p => getStatusMeta(p.status).value === 'Follow Up');
+            const followUpProjs = sortProjectsByPriorityAndManual(getAllProjectRecords()).filter(p => getStatusMeta(p.status).value === 'Follow Up');
             if (followUpProjs.length === 0) {
                 alert("Tidak ada proyek berstatus Follow Up saat ini.");
                 return;
@@ -2016,6 +2202,7 @@
             document.getElementById('ep-name').value = "";
             document.getElementById('ep-nilai').value = "";
             document.getElementById('ep-status-terkini').value = "";
+            document.getElementById('ep-sort-order').value = "";
             document.getElementById('ep-status-terkini-box').classList.add('hidden');
 
             const stSel = document.getElementById('ep-status');
@@ -2051,6 +2238,7 @@
             document.getElementById('ep-name').value = target.name || '';
             document.getElementById('ep-nilai').value = target.nilai || '';
             document.getElementById('ep-status-terkini').value = target.status_terkini || '';
+            document.getElementById('ep-sort-order').value = target.sort_order || '';
             document.getElementById('ep-status-terkini-box').classList.remove('hidden');
             const epHist = parseStatusHistory(target.status_terkini);
             document.getElementById('ep-status-terkini-preview').innerText = epHist.length > 0
@@ -2084,7 +2272,8 @@
                 name: newName,
                 nilai: document.getElementById('ep-nilai').value.trim(),
                 status: document.getElementById('ep-status').value || 'On Progress',
-                status_terkini: document.getElementById('ep-status-terkini').value.trim()
+                status_terkini: document.getElementById('ep-status-terkini').value.trim(),
+                sort_order: document.getElementById('ep-sort-order').value.trim()
             };
             const epGrid = document.getElementById('ep-roles-grid');
             ROLE_DEFS.forEach(rd => {
@@ -2447,8 +2636,8 @@
                                     ${items.map(item => `
                                         <div class="bg-gray-50 rounded-lg border overflow-hidden group cursor-pointer flex flex-col relative" onclick="openLightbox(${item.lightboxIdx})">
                                             <button onclick="event.stopPropagation(); deletePhoto('${item.meetingId}', '${item.url.replace(/'/g, "\\'")}', true)" class="absolute top-1.5 right-1.5 z-10 bg-red-600/90 hover:bg-red-700 text-white text-[10px] px-1.5 py-0.5 rounded shadow font-bold" title="Hapus Foto">🗑️</button>
-                                            <div class="aspect-square overflow-hidden bg-gray-200">
-                                                <img src="${item.url}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                                            <div class="aspect-square overflow-hidden bg-gray-200 relative">
+                                                ${buildMediaThumbHtml(item.url)}
                                             </div>
                                             <div class="p-1.5">
                                                 <p class="text-[11px] text-gray-800 font-bold truncate">${item.judul}</p>
@@ -2633,7 +2822,7 @@
                                 ${groupedPhotos[pKey].map(item => `
                                     <div class="relative group cursor-pointer aspect-square" onclick="openLightbox(${item.idx})">
                                         <button onclick="event.stopPropagation(); deletePhoto('${item.meetingId}', '${item.url.replace(/'/g, "\\'")}', false)" class="absolute top-1 right-1 z-10 bg-red-600/90 hover:bg-red-700 text-white text-[10px] px-1.5 py-0.5 rounded shadow font-bold" title="Hapus Foto">🗑️</button>
-                                        <img src="${item.url}" class="w-full h-full object-cover rounded-lg border shadow-sm group-hover:scale-105 transition-all">
+                                        <div class="w-full h-full rounded-lg border shadow-sm overflow-hidden relative bg-gray-200">${buildMediaThumbHtml(item.url)}</div>
                                     </div>
                                 `).join('')}
                             </div>
@@ -2644,7 +2833,7 @@
                         flatPhotos.map((item, idx) => `
                         <div class="relative group cursor-pointer aspect-square" onclick="openLightbox(${idx})">
                             <button onclick="event.stopPropagation(); deletePhoto('${item.meetingId}', '${item.url.replace(/'/g, "\\'")}', false)" class="absolute top-1 right-1 z-10 bg-red-600/90 hover:bg-red-700 text-white text-[10px] px-1.5 py-0.5 rounded shadow font-bold" title="Hapus Foto">🗑️</button>
-                            <img src="${item.url}" class="w-full h-full object-cover rounded-xl border border-gray-200 shadow-sm group-hover:scale-105 transition-all">
+                            <div class="w-full h-full rounded-xl border border-gray-200 shadow-sm overflow-hidden relative bg-gray-200">${buildMediaThumbHtml(item.url)}</div>
                         </div>`).join('') + `</div>`;
                 }
 
@@ -2658,7 +2847,12 @@
                 
                 const allProjRecords = getAllProjectRecords();
                 list.innerHTML = visibleMeetings.map(({ m, origIdx }) => {
-                    const photoCount = parsePhotoUrls(m.foto_url).length;
+                    const mediaUrls = parsePhotoUrls(m.foto_url);
+                    const videoCount = mediaUrls.filter(u => isVideoUrl(u)).length;
+                    const photoCount = mediaUrls.length - videoCount;
+                    const mediaBadgeParts = [];
+                    if (photoCount > 0) mediaBadgeParts.push(`📸 ${photoCount} Foto`);
+                    if (videoCount > 0) mediaBadgeParts.push(`🎬 ${videoCount} Video`);
                     const safeTitle = (m.judul || 'Riwayat').replace(/'/g, "\\'");
                     const cleanMom = stripMeetingSyncedMarker(m.mom);
                     const synced = isMeetingSyncedToStatus(m.mom);
@@ -2683,7 +2877,7 @@
                         <p class="text-xs text-gray-600 mb-2 whitespace-pre-wrap">${escapeAttr(cleanMom)}</p>
                         <div class="flex flex-wrap justify-between items-center gap-1.5 border-t border-dashed pt-2">
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                ${photoCount > 0 ? `<span class="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded font-bold">📸 ${photoCount} Foto</span>` : ''}
+                                ${mediaBadgeParts.length > 0 ? `<span class="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded font-bold">${mediaBadgeParts.join(' • ')}</span>` : ''}
                                 ${syncBtnHtml}
                             </div>
                             <div class="flex gap-1.5 ml-auto">
@@ -2984,6 +3178,7 @@
             div.innerHTML = `
                 <input type="hidden" class="proj-orig-name" value="${escapeAttr(p.name || '')}">
                 <input type="hidden" class="proj-status-terkini" value="${escapeAttr(p.status_terkini || '')}">
+                <input type="hidden" class="proj-sort-order" value="${escapeAttr(p.sort_order || '')}">
                 <div class="flex flex-col sm:flex-row gap-2 items-center">
                     <input type="text" placeholder="Nama Proyek (Cth: Proyek AA)" value="${escapeAttr(p.name || '')}" class="proj-name w-full sm:w-5/12 border p-1.5 rounded text-xs font-bold text-gray-800">
                     <input type="text" placeholder="Nilai (Cth: Rp 250 Juta)" value="${escapeAttr(p.nilai || '')}" class="proj-nilai w-full sm:w-4/12 border p-1.5 rounded text-xs text-emerald-700 font-semibold">
@@ -3148,7 +3343,8 @@
                         penyewa: getProjectRoleVal(row, 'penyewa'),
                         pemakaian_bersama: getProjectRoleVal(row, 'pemakaian_bersama'),
                         mediator: getProjectRoleVal(row, 'mediator'),
-                        status_terkini: (row.querySelector('.proj-status-terkini')?.value || '').trim()
+                        status_terkini: (row.querySelector('.proj-status-terkini')?.value || '').trim(),
+                        sort_order: (row.querySelector('.proj-sort-order')?.value || '').trim()
                     };
                     projNames.push(n);
                     projStatuses.push(encodeProjectStatus(pObj));
@@ -3319,13 +3515,83 @@
             btn.disabled = false;
         }
 
-        function openLightbox(index) { currentImageIndex = index; updateLightboxView(); toggleModal(true, 'lightbox-modal'); }
-        function updateLightboxView() {
-            document.getElementById('lightbox-img').src = projectImages[currentImageIndex];
-            document.getElementById('lightbox-counter').innerText = `Foto ${currentImageIndex + 1} dari ${projectImages.length}`;
+        function initLightboxPlyr() {
+            if (!lightboxPlyr && typeof Plyr !== 'undefined') {
+                lightboxPlyr = new Plyr('#lightbox-video', {
+                    controls: ['play-large', 'play', 'progress', 'current-time', 'duration', 'mute', 'volume', 'settings', 'pip', 'airplay', 'fullscreen'],
+                    speed: { selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5, 2] }
+                });
+            }
         }
+
+        function stopLightboxVideo() {
+            const vid = document.getElementById('lightbox-video');
+            if (lightboxPlyr) {
+                try { lightboxPlyr.pause(); } catch (e) {}
+            }
+            if (vid) {
+                try { vid.pause(); } catch (e) {}
+            }
+        }
+
+        function openLightbox(index) {
+            currentImageIndex = index;
+            toggleModal(true, 'lightbox-modal');
+            updateLightboxView();
+        }
+
+        function closeLightbox() {
+            stopLightboxVideo();
+            toggleModal(false, 'lightbox-modal');
+        }
+
+        function updateLightboxView() {
+            const url = projectImages[currentImageIndex];
+            const imgEl = document.getElementById('lightbox-img');
+            const vidWrap = document.getElementById('lightbox-video-wrap');
+            const vidEl = document.getElementById('lightbox-video');
+            const counterEl = document.getElementById('lightbox-counter');
+            const dlEl = document.getElementById('lightbox-download');
+
+            if (dlEl) dlEl.href = url || '#';
+
+            if (isVideoUrl(url)) {
+                imgEl.classList.add('hidden');
+                imgEl.src = '';
+                vidWrap.classList.remove('hidden');
+                initLightboxPlyr();
+                if (lightboxPlyr) {
+                    lightboxPlyr.source = {
+                        type: 'video',
+                        sources: [{ src: url }]
+                    };
+                    setTimeout(() => { try { lightboxPlyr.play(); } catch (e) {} }, 80);
+                } else {
+                    vidEl.src = url;
+                    vidEl.load();
+                    vidEl.play().catch(() => {});
+                }
+                counterEl.innerText = `🎬 Video ${currentImageIndex + 1} dari ${projectImages.length}`;
+            } else {
+                stopLightboxVideo();
+                vidWrap.classList.add('hidden');
+                imgEl.classList.remove('hidden');
+                imgEl.src = url;
+                counterEl.innerText = `🖼️ Foto ${currentImageIndex + 1} dari ${projectImages.length}`;
+            }
+        }
+
         function nextImage() { currentImageIndex = (currentImageIndex + 1) % projectImages.length; updateLightboxView(); }
         function prevImage() { currentImageIndex = (currentImageIndex - 1 + projectImages.length) % projectImages.length; updateLightboxView(); }
+
+        document.addEventListener('keydown', function(e) {
+            const lb = document.getElementById('lightbox-modal');
+            if (lb && !lb.classList.contains('hidden')) {
+                if (e.key === 'Escape') closeLightbox();
+                else if (e.key === 'ArrowRight') nextImage();
+                else if (e.key === 'ArrowLeft') prevImage();
+            }
+        });
 
         // ==========================================
         // MODAL RIWAYAT MEETING (TAMBAH PROYEK + PILIH PIHAK HADIR/TERLIBAT)
@@ -3464,6 +3730,7 @@
                 let baseStatus = 'On Progress';
                 let baseNilai = '';
                 let baseStatusTerkini = '';
+                let baseSortOrder = '';
 
                 if (targetProj === '__NEW_PROJECT__') {
                     const newName = document.getElementById('meet-new-proj-name').value.trim();
@@ -3483,6 +3750,7 @@
                         baseStatus = existingProj.status || 'On Progress';
                         baseNilai = existingProj.nilai || '';
                         baseStatusTerkini = existingProj.status_terkini || '';
+                        baseSortOrder = existingProj.sort_order || '';
                     }
                 }
 
@@ -3490,7 +3758,7 @@
                 const rolesVisible = !document.getElementById('meeting-roles-box').classList.contains('hidden');
                 const attendeesList = [];
                 if (rolesVisible && ownerIdForUpsert) {
-                    const roleData = { status: baseStatus, nilai: baseNilai, status_terkini: baseStatusTerkini };
+                    const roleData = { status: baseStatus, nilai: baseNilai, status_terkini: baseStatusTerkini, sort_order: baseSortOrder };
                     const meetGrid = document.getElementById('meeting-roles-grid');
                     ROLE_DEFS.forEach(rd => {
                         const resRole = readMultiRoleBoxValues(meetGrid, rd.key);
